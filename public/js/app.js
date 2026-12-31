@@ -14,7 +14,9 @@ import {
   stopDemoSpeech,
 } from './audioCapture.js';
 import { esc, icon } from './icons.js';
+import { createInitialLiveState, createLiveController } from './liveController.js';
 import { renderTranslationCard } from './renderCard.js';
+import { renderLiveView } from './renderLive.js';
 import {
   renderDecodeComposer,
   renderDemoStrip,
@@ -47,10 +49,12 @@ const state = {
   copiedId: null,
   notice: null,
   error: null,
+  live: createInitialLiveState(),
 };
 
 let activeRecorder = null;
 const root = document.getElementById('app');
+const liveCtrl = createLiveController({ state, render });
 
 // ===== RENDER =====
 function syncDocumentAttributes() {
@@ -77,7 +81,9 @@ function render() {
         ${noticeBanner}
         ${renderTranslationCard(state.card, { lensOpen: state.lensOpen, copiedId: state.copiedId })}
       `
-      : renderPhasePlaceholder(state.activeMode);
+      : state.activeMode === 'live'
+        ? renderLiveView(state)
+        : renderPhasePlaceholder(state.activeMode);
 
   root.innerHTML = `
     <div class="app-shell">
@@ -90,6 +96,7 @@ function render() {
     </div>`;
 
   bindInputs();
+  liveCtrl.attachCameraPreview();
 }
 
 function bindInputs() {
@@ -269,6 +276,10 @@ root.addEventListener('click', async (event) => {
 
   if (target.dataset.decodeDemo) {
     handleDecodeDemo(target.dataset.decodeDemo);
+    return;
+  }
+
+  if (liveCtrl.handleAction(target)) {
     return;
   }
 

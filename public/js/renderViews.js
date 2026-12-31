@@ -12,24 +12,12 @@ const PRESETS = [
 
 const MODES = [
   { id: 'decode', label: 'Decode', iconName: 'decode' },
-  { id: 'live', label: 'Live', badge: 'P2', iconName: 'live' },
+  { id: 'live', label: 'Live', iconName: 'live' },
   { id: 'express', label: 'Express', badge: 'P3', iconName: 'express' },
   { id: 'saved', label: 'Saved', badge: 'P4', iconName: 'saved' },
 ];
 
 const PHASE_COPY = {
-  live: {
-    phase: 'Coming in Phase 2',
-    title: 'Live Listen (Real-Time Audio + Optional Camera)',
-    summary:
-      'Streams live conversation audio with silent visual cards on natural pauses, a 1-tap Decode Now trigger, optional Earpiece Whisper, and a 1-tap camera toggle for posture and facial cues.',
-    bullets: [
-      'Silent visual cards by default to prevent sensory overload',
-      '1-tap Camera toggle with visible live consent indicator',
-      'Zero raw audio or video stored anywhere',
-    ],
-    iconName: 'live',
-  },
   express: {
     phase: 'Coming in Phase 3',
     title: 'Express & Live Rehearse',
