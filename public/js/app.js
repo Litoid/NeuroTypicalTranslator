@@ -286,6 +286,10 @@ root.addEventListener('click', async (event) => {
     if (state.activeMode === 'express' && target.dataset.mode !== 'express') {
       void expressCtrl.stopRehearsal();
     }
+    if (state.activeMode !== target.dataset.mode) {
+      state.notice = null;
+      state.error = null;
+    }
     state.activeMode = target.dataset.mode;
     render();
     return;

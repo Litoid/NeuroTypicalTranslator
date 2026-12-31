@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NeuroTypicalTranslator icon">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14748a" />
+      <stop offset="100%" stop-color="#0a4452" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect x="78" y="128" width="214" height="156" rx="34" fill="#eef5f6" />
+  <path d="M126 284 L104 334 L168 284 Z" fill="#eef5f6" />
+  <line x1="122" y1="184" x2="248" y2="184" stroke="#0f5c6e" stroke-width="18" stroke-linecap="round" />
+  <line x1="122" y1="228" x2="212" y2="228" stroke="#0f5c6e" stroke-width="18" stroke-linecap="round" opacity="0.65" />
+  <rect x="220" y="218" width="214" height="156" rx="34" fill="#6bd3ab" stroke="#0a4452" stroke-width="14" />
+  <path d="M386 374 L408 420 L346 374 Z" fill="#6bd3ab" />
+  <path d="M276 296 L310 328 L382 262" fill="none" stroke="#0a4452" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

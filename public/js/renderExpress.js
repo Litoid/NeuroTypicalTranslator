@@ -97,7 +97,7 @@ function renderExpressComposer(state) {
       <textarea
         id="express-text"
         class="composer-textarea"
-        placeholder="Type your raw literal thought, boundary, or sensory overload (e.g., 'This meeting is too loud and I need 20 minutes alone before answering')..."
+        placeholder="Type your raw literal thought, boundary, or sensory need (e.g., 'This meeting is too loud and I need 20 minutes')..."
         aria-label="Raw literal thought or sensory state"
       >${esc(ex.rawThought)}</textarea>
       <input
@@ -105,7 +105,7 @@ function renderExpressComposer(state) {
         class="composer-note"
         type="text"
         value="${esc(ex.contextNote)}"
-        placeholder="Optional context (e.g., 'Slack message to manager' or 'saying this before leaving early')"
+        placeholder="Optional context (e.g., Slack to manager)"
         aria-label="Optional context note"
       />
       ${renderThermometerSelector(ex.thermometerLevel)}

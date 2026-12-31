@@ -183,7 +183,7 @@ export function renderDecodeComposer(state) {
         class="composer-note"
         type="text"
         value="${esc(state.userNote)}"
-        placeholder="Optional context (e.g., 'said right before leaving' or 'after my PR review')"
+        placeholder="Optional context (e.g., said after PR review)"
         aria-label="Optional context note"
       />
       ${mediaPill}

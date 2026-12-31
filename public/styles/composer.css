@@ -17,6 +17,11 @@
   margin-bottom: 10px;
 }
 
+.panel-header .meta-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .panel-title {
   margin: 0;
   font-size: 0.94rem;
