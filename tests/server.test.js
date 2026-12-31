@@ -40,7 +40,27 @@ test('GET / serves the HTML PWA shell cleanly', async () => {
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.match(html, /NeuroTypicalTranslator/);
+    assert.match(html, /\/manifest\.json/);
+    assert.match(html, /\/icon\.svg/);
     assert.match(html, /\/js\/app\.js/);
+  });
+});
+
+test('GET /manifest.json and /icon.svg serve valid PWA install assets', async () => {
+  await withServer(async (baseUrl) => {
+    const mRes = await fetch(`${baseUrl}/manifest.json`);
+    assert.equal(mRes.status, 200);
+    assert.match(mRes.headers.get('content-type') || '', /application\/json/);
+    const manifest = await mRes.json();
+    assert.equal(manifest.name, 'NeuroTypicalTranslator');
+    assert.equal(manifest.display, 'standalone');
+    assert.equal(manifest.icons?.[0]?.src, '/icon.svg');
+
+    const iRes = await fetch(`${baseUrl}/icon.svg`);
+    assert.equal(iRes.status, 200);
+    assert.match(iRes.headers.get('content-type') || '', /image\/svg\+xml/);
+    const svg = await iRes.text();
+    assert.match(svg, /<svg\b/);
   });
 });
 

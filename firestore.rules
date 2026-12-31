@@ -7,7 +7,7 @@ rules_version = '2';
 //    calmMode: bool (required),
 //    darkMode: bool (required),
 //    thinkingDepth: string (required, 'low' | 'medium'),
-//    updatedAt: timestamp (required).
+//    updatedAt: timestamp (required, == request.time).
 // 2. Collection savedItems (ID: auto-generated) -> strictly text-only (no audio/video/image fields):
 //    ownerId: string (required, immutable, == request.auth.uid, 1..128 chars),
 //    kind: string (required, immutable, 'decoded_card' | 'express_phrasing' | 'clarifying_question'),
@@ -16,16 +16,16 @@ rules_version = '2';
 //    primaryText: string (required, 1..1200 chars),
 //    secondaryText: string (optional, 0..1200 chars),
 //    patternName: string (optional, 0..120 chars),
-//    tags: list (optional, <= 8 entries),
+//    tags: list (optional, <= 8 entries, each string 1..40 chars),
 //    note: string (optional, 0..600 chars),
-//    createdAt: timestamp (required, immutable),
-//    updatedAt: timestamp (required).
+//    createdAt: timestamp (required, immutable, == request.time on create),
+//    updatedAt: timestamp (required, == request.time on create/update).
 //
 // Access Matrix:
-// - users/{userId} -> get/delete: owner only; list: denied; create: owner (uid == userId); update: owner (uid immutable).
+// - users/{userId} -> get/delete: owner only; list: denied; create: owner (uid == userId, updatedAt == request.time); update: owner (uid immutable, updatedAt == request.time).
 // - savedItems/{itemId} -> get/list/delete: owner only (resource.data.ownerId == request.auth.uid);
-//   create: authenticated owner (request.resource.data.ownerId == request.auth.uid);
-//   update: owner only (ownerId, kind, createdAt immutable).
+//   create: authenticated owner (request.resource.data.ownerId == request.auth.uid, createdAt == request.time, updatedAt == request.time);
+//   update: owner only (ownerId, kind, createdAt immutable, updatedAt == request.time).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -41,6 +41,23 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
+    function isValidTag(tag) {
+      return tag is string && tag.size() >= 1 && tag.size() <= 40;
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 8
+        && (tags.size() <= 0 || isValidTag(tags[0]))
+        && (tags.size() <= 1 || isValidTag(tags[1]))
+        && (tags.size() <= 2 || isValidTag(tags[2]))
+        && (tags.size() <= 3 || isValidTag(tags[3]))
+        && (tags.size() <= 4 || isValidTag(tags[4]))
+        && (tags.size() <= 5 || isValidTag(tags[5]))
+        && (tags.size() <= 6 || isValidTag(tags[6]))
+        && (tags.size() <= 7 || isValidTag(tags[7]));
+    }
+
     function isValidUserPreferences(data) {
       return data.keys().hasAll(['uid', 'calmMode', 'darkMode', 'thinkingDepth', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'displayName', 'calmMode', 'darkMode', 'thinkingDepth', 'updatedAt'])
@@ -51,7 +68,8 @@ service cloud.firestore {
         && data.calmMode is bool
         && data.darkMode is bool
         && data.thinkingDepth in ['low', 'medium']
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
     }
 
     function isValidSavedItem(data) {
@@ -70,7 +88,7 @@ service cloud.firestore {
         && data.primaryText.size() <= 1200
         && (!('secondaryText' in data) || (data.secondaryText is string && data.secondaryText.size() <= 1200))
         && (!('patternName' in data) || (data.patternName is string && data.patternName.size() <= 120))
-        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 8))
+        && (!('tags' in data) || isValidTags(data.tags))
         && (!('note' in data) || (data.note is string && data.note.size() <= 600))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -92,11 +110,14 @@ service cloud.firestore {
       allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
-        && isValidSavedItem(request.resource.data);
+        && isValidSavedItem(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
         && isValidSavedItem(request.resource.data)
-        && areImmutableFieldsUnchanged(['ownerId', 'kind', 'createdAt']);
+        && areImmutableFieldsUnchanged(['ownerId', 'kind', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
     }
   }

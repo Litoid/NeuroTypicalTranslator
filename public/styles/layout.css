@@ -186,12 +186,54 @@
 }
 
 /* ===== RESPONSIVE BREAKPOINTS ===== */
+@media (max-width: 420px) {
+  .top-bar {
+    padding: 8px 10px;
+  }
+
+  .brand-mark {
+    gap: 6px;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-title {
+    font-size: 0.82rem;
+  }
+
+  .icon-btn {
+    min-width: 38px;
+    padding: 0 7px;
+  }
+}
+
 @media (min-width: 860px) {
   .top-bar {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     padding: 10px 22px;
+    gap: 16px;
+  }
+
+  .top-bar-row {
+    display: contents;
+  }
+
+  .brand-mark {
+    order: 1;
+  }
+
+  .context-row {
+    order: 2;
+    padding-bottom: 0;
+  }
+
+  .top-actions {
+    order: 3;
   }
 
   .workspace-body {
@@ -213,12 +255,32 @@
 
 @media (max-height: 460px) and (orientation: landscape) {
   .top-bar {
-    padding: 6px 12px;
-    gap: 4px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    gap: 8px;
+  }
+
+  .top-bar-row {
+    display: contents;
+  }
+
+  .brand-mark {
+    order: 1;
+  }
+
+  .context-row {
+    order: 2;
+    padding-bottom: 0;
+  }
+
+  .top-actions {
+    order: 3;
   }
 
   .workspace-body {
-    padding-bottom: 72px;
+    padding: 10px 12px 66px;
   }
 
   .mode-dock {
