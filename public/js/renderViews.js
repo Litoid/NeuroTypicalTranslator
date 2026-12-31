@@ -14,23 +14,8 @@ const MODES = [
   { id: 'decode', label: 'Decode', iconName: 'decode' },
   { id: 'live', label: 'Live', iconName: 'live' },
   { id: 'express', label: 'Express', iconName: 'express' },
-  { id: 'saved', label: 'Saved', badge: 'P4', iconName: 'saved' },
+  { id: 'saved', label: 'Saved', iconName: 'saved' },
 ];
-
-const PHASE_COPY = {
-  saved: {
-    phase: 'Coming in Phase 4',
-    title: 'Saved Social Autopsy & Personal Phrasebook',
-    summary:
-      'Optional Google Sign-In to save text-only decoded cards, favorite clarifying questions, and sensory preferences across devices.',
-    bullets: [
-      'Instant no-login use always preserved',
-      'Text-only saved cards — never stores recordings',
-      'Personal script library for quick reuse',
-    ],
-    iconName: 'saved',
-  },
-};
 
 // ===== HELPERS =====
 function formatBytes(bytes) {
@@ -237,27 +222,7 @@ export function renderDecodeComposer(state) {
     </section>`;
 }
 
-// ===== PHASE PLACEHOLDER & SETTINGS MODAL =====
-export function renderPhasePlaceholder(mode) {
-  const info = PHASE_COPY[mode];
-  if (!info) return '';
-  const bullets = info.bullets.map((b) => `<li style="margin-bottom:4px">${esc(b)}</li>`).join('');
-  return `
-    <section class="panel" style="display:flex;flex-direction:column;gap:12px">
-      <div class="panel-header" style="margin-bottom:0">
-        <h2 class="panel-title">${icon(info.iconName, 18)}<span>${esc(info.title)}</span></h2>
-        <span class="meta-pill">${esc(info.phase)}</span>
-      </div>
-      <p style="margin:0;color:var(--text-secondary);font-size:0.94rem">${esc(info.summary)}</p>
-      <ul style="margin:0;padding-left:20px;font-size:0.9rem">${bullets}</ul>
-      <div>
-        <button type="button" class="primary-btn tactile" data-mode="decode">
-          ${icon('arrowLeft', 16)}<span>Back to Decode Mode</span>
-        </button>
-      </div>
-    </section>`;
-}
-
+// ===== SETTINGS MODAL =====
 export function renderSettingsModal(state) {
   if (!state.settingsOpen) return '';
   return `

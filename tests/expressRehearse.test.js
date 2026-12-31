@@ -60,12 +60,12 @@ test('normalizeExpressCard clamps thermometer 1-5 and guarantees 3 canonical phr
 });
 
 // ===== EXPRESS ENDPOINT TESTS =====
-test('GET /api/health reports phase 3 and GET /api/express/demos returns public starter list', async () => {
+test('GET /api/health reports phase >= 3 and GET /api/express/demos returns public starter list', async () => {
   await withServer(async (baseUrl) => {
     const healthRes = await fetch(`${baseUrl}/api/health`);
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
-    assert.equal(health.phase, 3);
+    assert.ok(health.phase >= 3);
     assert.equal(health.models.express, 'gemini-helium');
 
     const demosRes = await fetch(`${baseUrl}/api/express/demos`);

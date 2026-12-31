@@ -1,5 +1,6 @@
 // made by alienGraphs | Zero-dependency Node 22 HTTP server serving API and PWA assets
 
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +14,28 @@ import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+const ROOT_DIR = path.resolve(__dirname, '..');
+const PUBLIC_DIR = path.resolve(ROOT_DIR, 'public');
+const FIREBASE_CONFIG_PATH = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
+
+function loadPublicFirebaseConfig() {
+  try {
+    if (!fs.existsSync(FIREBASE_CONFIG_PATH)) return null;
+    const raw = JSON.parse(fs.readFileSync(FIREBASE_CONFIG_PATH, 'utf8'));
+    if (!raw?.apiKey || !raw?.projectId || !raw?.appId) return null;
+    return {
+      apiKey: raw.apiKey,
+      authDomain: raw.authDomain,
+      projectId: raw.projectId,
+      appId: raw.appId,
+      messagingSenderId: raw.messagingSenderId,
+      storageBucket: raw.storageBucket,
+      firestoreDatabaseId: raw.firestoreDatabaseId || '(default)',
+    };
+  } catch {
+    return null;
+  }
+}
 
 // ===== REQUEST ROUTER =====
 export function createRequestHandler(options = {}) {
@@ -24,10 +46,11 @@ export function createRequestHandler(options = {}) {
 
     if (method === 'GET' && pathname === '/api/health') {
       const { source } = resolveApiKey(req);
+      const fbConfig = loadPublicFirebaseConfig();
       return sendJson(res, 200, {
         ok: true,
         service: 'neurotypical-translator',
-        phase: 3,
+        phase: 4,
         models: {
           decode: MODELS.DECODE,
           express: MODELS.EXPRESS,
@@ -36,6 +59,15 @@ export function createRequestHandler(options = {}) {
         defaultThinkingLevel: resolveThinkingLevel(),
         apiKeyConfigured: source !== 'none',
         apiKeySource: source,
+        firebaseConfigured: Boolean(fbConfig),
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/firebase-config') {
+      const config = loadPublicFirebaseConfig();
+      return sendJson(res, 200, {
+        configured: Boolean(config),
+        config: config || null,
       });
     }
 

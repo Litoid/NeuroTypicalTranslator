@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. Collection users (ID: Firebase Auth UID) ->
+//    uid: string (required, immutable, == userId, 1..128 chars),
+//    displayName: string (optional, 0..100 chars),
+//    calmMode: bool (required),
+//    darkMode: bool (required),
+//    thinkingDepth: string (required, 'low' | 'medium'),
+//    updatedAt: timestamp (required).
+// 2. Collection savedItems (ID: auto-generated) -> strictly text-only (no audio/video/image fields):
+//    ownerId: string (required, immutable, == request.auth.uid, 1..128 chars),
+//    kind: string (required, immutable, 'decoded_card' | 'express_phrasing' | 'clarifying_question'),
+//    contextPreset: string (required, 'work' | 'partner' | 'friends' | 'everyday'),
+//    title: string (required, 1..200 chars),
+//    primaryText: string (required, 1..1200 chars),
+//    secondaryText: string (optional, 0..1200 chars),
+//    patternName: string (optional, 0..120 chars),
+//    tags: list (optional, <= 8 entries),
+//    note: string (optional, 0..600 chars),
+//    createdAt: timestamp (required, immutable),
+//    updatedAt: timestamp (required).
+//
+// Access Matrix:
+// - users/{userId} -> get/delete: owner only; list: denied; create: owner (uid == userId); update: owner (uid immutable).
+// - savedItems/{itemId} -> get/list/delete: owner only (resource.data.ownerId == request.auth.uid);
+//   create: authenticated owner (request.resource.data.ownerId == request.auth.uid);
+//   update: owner only (ownerId, kind, createdAt immutable).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUserPreferences(data) {
+      return data.keys().hasAll(['uid', 'calmMode', 'darkMode', 'thinkingDepth', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'calmMode', 'darkMode', 'thinkingDepth', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && data.calmMode is bool
+        && data.darkMode is bool
+        && data.thinkingDepth in ['low', 'medium']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedItem(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'contextPreset', 'title', 'primaryText', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'contextPreset', 'title', 'primaryText', 'secondaryText', 'patternName', 'tags', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.kind in ['decoded_card', 'express_phrasing', 'clarifying_question']
+        && data.contextPreset in ['work', 'partner', 'friends', 'everyday']
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.primaryText is string
+        && data.primaryText.size() >= 1
+        && data.primaryText.size() <= 1200
+        && (!('secondaryText' in data) || (data.secondaryText is string && data.secondaryText.size() <= 1200))
+        && (!('patternName' in data) || (data.patternName is string && data.patternName.size() <= 120))
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 8))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidUserPreferences(request.resource.data);
+      allow update: if isOwner(userId)
+        && isValidUserPreferences(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /savedItems/{itemId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSavedItem(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidSavedItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'kind', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
