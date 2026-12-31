@@ -4,23 +4,15 @@
 
 NeuroTypicalTranslator helps autistic and neurodivergent individuals dissect literal instructions, tone, and optional visual cues into plain-language **possibilities with confidence cues** (never mind-reading), **face-saving clarifying questions**, and **2–3 clear response options with what each signals** — grounded in Dr. Tony Attwood's clinical pragmatic-communication strategies and the Double Empathy framework.
 
-## Phase 1 Implemented (`feat/phase1-foundation-decode`)
-- **Multimodal Replay & Paste Decoder (`/api/decode`)**: Powered by **`gemini-helium`** (`thinkingLevel: low` by default, switchable to `medium` for layered sarcasm/ambiguity) supporting text quotes, recorded voice notes, audio clips, video clips, and conversation screenshots.
-- **Full Attwood-Grounded Translation Card**:
-  - **Literal Words** separated cleanly from interpretation
-  - **Observable Delivery Cues** (audio/text/visual source tags)
-  - **Ranked Possible Meanings** with calibrated confidence cues (`10–85%`, never 100% mind-reading) + concrete cue evidence
-  - **Face-Saving Clarifying Questions** with 1-tap copy
-  - **2–3 Response Options** explicitly explaining what each option signals
-  - **Collapsible Attwood Lens Drawer** (Pragmatic pattern, Double Empathy bridge, Energy Accounting tip)
-- **4 Interactive Demo Scenarios** (Work & Partner/Friends) with spoken delivery preview + 1-tap decode.
-- **Sensory-First Mobile PWA**: `390×844` portrait & landscape + desktop layout, Light/Dark palettes, **Calm / Low-Stim Mode**, crisp icon controls, and zero raw media persisted.
-
-## Roadmap
-- **Phase 1**: Foundation, Attwood psychology engine, `gemini-helium` multimodal Decoder, 4 Demo Scenarios *(current PR)*
-- **Phase 2**: Real-time **Live Listen** via `gemini-live-1` WebRTC + ephemeral tokens + silent visual cards + 1-tap Camera visual cues + optional Earpiece Whisper
-- **Phase 3**: **Express & Live Rehearse** (raw feeling + Attwood Emotional Thermometer -> 3 clear phrasings + `gemini-live-1` voice role-play)
-- **Phase 4**: Optional Google Sign-In + Firestore text-only Social Autopsy journal & phrasebook + Cloud Run deployment
+## All 4 Phases Implemented
+- **Phase 1 — Multimodal Replay & Paste Decoder (`/api/decode`)**: Powered by **`gemini-helium`** (`thinkingLevel: low` by default, switchable to `medium`), supporting text quotes, voice notes, audio/video clips, and screenshots + 4 interactive Demo Scenarios.
+- **Phase 2 — Live Listen (`/api/live/session`)**: Native WebRTC **`gemini-live-1`** (`store: false`), ephemeral tokens, silent visual translation cards, 1-tap Camera visual cues, and optional Earpiece Whisper.
+- **Phase 3 — Express & Live Rehearse (`/api/express`)**: Raw thought + Attwood **Emotional Thermometer (1–5)** -> 3 authentic phrasings (Warm, Direct Boundary, Buy Time) + Double Empathy bridge + voice role-play rehearsal with calm post-turn coaching.
+- **Phase 4 — Saved Social Autopsy, Personal Phrasebook & Cloud Run Deploy**:
+  - Instant no-login use preserved for **Decode**, **Live**, and **Express**.
+  - Optional **Firebase Auth (Google Sign-In)** + **Firestore Enterprise** (`neurotypical-translator-db`, Starter Tier `--free-tier-limited`) powering the **Saved** tab.
+  - 1-tap Save for **text-only** Decoded cards, Express phrasings, favorite clarifying questions, custom personal scripts, reflection notes, and synced sensory preferences (Calm / Dark / Depth) — strictly **zero raw audio or video stored**.
+  - Owner-scoped `firestore.rules` audited by `firebase-rules-auditor` (4/5) and deployed alongside Google Cloud Run (`--no-build`, `nodejs22`, no Dockerfile).
 
 ## Local Development (Zero Dependencies)
 ```bash

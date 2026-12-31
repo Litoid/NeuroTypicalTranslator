@@ -1,0 +1,200 @@
+/* made by alienGraphs | Saved Social Autopsy & Personal Phrasebook styles */
+
+/* ===== ACCOUNT & AUTH PANELS ===== */
+.saved-auth-panel,
+.saved-user-panel,
+.saved-quick-panel,
+.saved-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.saved-lead {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.saved-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.saved-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.saved-browser-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--bg-accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.saved-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.saved-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.saved-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-accent-soft);
+  color: var(--accent-strong);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.saved-user-name {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.saved-user-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.saved-user-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ===== FILTERS & QUICK ADD ===== */
+.saved-filter-row,
+.saved-quick-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.saved-count {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.saved-quick-footer,
+.saved-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ===== SAVED CARDS LIST ===== */
+.saved-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.saved-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.saved-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.saved-badges .meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.saved-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.saved-card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.saved-card-quote {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-quote);
+  font-size: 0.93rem;
+}
+
+.saved-card-secondary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.saved-note-text {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-clarify);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.saved-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-empty {
+  text-align: center;
+  padding: 20px 16px;
+}
+
+@media (min-width: 860px) {
+  .saved-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

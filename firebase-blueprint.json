@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "User Sensory Preferences",
+      "description": "Text-only sensory and reasoning preferences synced per signed-in user (no PII or raw media).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID (immutable).",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display label shown in the Saved tab header.",
+          "maxLength": 100
+        },
+        "calmMode": {
+          "type": "boolean",
+          "description": "Whether Calm / Low-Stim mode is enabled."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "description": "Whether Dark Calm palette is enabled."
+        },
+        "thinkingDepth": {
+          "type": "string",
+          "description": "Default Gemini reasoning depth ('low' or 'medium').",
+          "pattern": "^(low|medium)$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp of last preference update."
+        }
+      },
+      "required": ["uid", "calmMode", "darkMode", "thinkingDepth", "updatedAt"]
+    },
+    "SavedItem": {
+      "title": "Saved Social Autopsy or Phrasebook Item",
+      "description": "Strictly text-only saved decoded card, Express phrasing, or favorite clarifying question.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "kind": {
+          "type": "string",
+          "description": "Entry category: decoded_card, express_phrasing, or clarifying_question (immutable).",
+          "pattern": "^(decoded_card|express_phrasing|clarifying_question)$"
+        },
+        "contextPreset": {
+          "type": "string",
+          "description": "Conversation context preset.",
+          "pattern": "^(work|partner|friends|everyday)$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short headline or style label.",
+          "maxLength": 200
+        },
+        "primaryText": {
+          "type": "string",
+          "description": "Main quote, phrasing script, or clarifying question text.",
+          "maxLength": 1200
+        },
+        "secondaryText": {
+          "type": "string",
+          "description": "Top interpretation, social signal, or why-it-works rationale.",
+          "maxLength": 1200
+        },
+        "patternName": {
+          "type": "string",
+          "description": "Attwood pragmatic pattern or Emotional Thermometer label.",
+          "maxLength": 120
+        },
+        "tags": {
+          "type": "array",
+          "description": "Short text-only cue or category tags (max 8 items, each <= 40 chars).",
+          "maxItems": 8
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional user reflection or Social Autopsy note.",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "kind", "contextPreset", "title", "primaryText", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserPreferences",
+      "description": "Per-user sensory and reasoning preferences (strictly owner-only)."
+    },
+    "/savedItems/{itemId}": {
+      "schema": "SavedItem",
+      "description": "Text-only Social Autopsy cards, Express phrasings, and favorite clarifying questions."
+    }
+  }
+}

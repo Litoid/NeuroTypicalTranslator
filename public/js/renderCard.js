@@ -10,10 +10,11 @@ function confidenceLabel(level) {
 }
 
 // ===== CARD RENDERER =====
-export function renderTranslationCard(card, { lensOpen, copiedId }) {
+export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {} }) {
   if (!card) return '';
 
   const isPreview = card.source === 'sample_preview';
+  const cardSaved = Boolean(savedKeys[`card-${card.literalWords}`]);
   const latencyBadge = card.latencyMs
     ? `<span class="meta-pill">${(card.latencyMs / 1000).toFixed(1)}s</span>`
     : '';
@@ -68,23 +69,36 @@ export function renderTranslationCard(card, { lensOpen, copiedId }) {
   const clarifyHtml = (card.clarifyingQuestions || [])
     .map((item, idx) => {
       const cid = `q-${idx}`;
+      const qSaved = Boolean(savedKeys[`clarify-${item.question}`]);
       return `
       <div class="clarify-item">
         <div>
           <p class="clarify-q">“${esc(item.question)}”</p>
           <p class="clarify-why">${esc(item.whyItWorks)}</p>
         </div>
-        <button
-          type="button"
-          class="icon-btn tactile"
-          style="min-width:38px;min-height:38px;padding:0"
-          data-copy-id="${cid}"
-          data-copy-text="${esc(item.question)}"
-          aria-label="Copy clarifying question"
-          title="Copy question"
-        >
-          ${icon(copiedId === cid ? 'check' : 'copy', 15)}
-        </button>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button
+            type="button"
+            class="icon-btn tactile ${qSaved ? 'active' : ''}"
+            style="min-width:38px;min-height:38px;padding:0"
+            data-save-clarify-idx="${idx}"
+            aria-label="Save clarifying question"
+            title="${qSaved ? 'Saved to library' : 'Save question to phrasebook'}"
+          >
+            ${icon(qSaved ? 'check' : 'bookmark', 15)}
+          </button>
+          <button
+            type="button"
+            class="icon-btn tactile"
+            style="min-width:38px;min-height:38px;padding:0"
+            data-copy-id="${cid}"
+            data-copy-text="${esc(item.question)}"
+            aria-label="Copy clarifying question"
+            title="Copy question"
+          >
+            ${icon(copiedId === cid ? 'check' : 'copy', 15)}
+          </button>
+        </div>
       </div>`;
     })
     .join('');
@@ -128,11 +142,22 @@ export function renderTranslationCard(card, { lensOpen, copiedId }) {
     <article class="tcard" aria-label="Decoded translation card">
       <div class="tcard-head">
         <h2 class="tcard-headline">${esc(card.summaryHeadline)}</h2>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <span class="meta-pill ${isPreview ? 'preview' : ''}">
             ${isPreview ? 'Preview Sample' : card.source === 'gemini_live' ? 'Gemini Live' : 'Live Decode'}
           </span>
           ${latencyBadge}
+          <button
+            type="button"
+            class="icon-btn tactile ${cardSaved ? 'active' : ''}"
+            style="min-height:34px;padding:0 10px"
+            data-action="save-decoded-card"
+            aria-label="Save decoded card to library"
+            title="Save text-only Social Autopsy card"
+          >
+            ${icon(cardSaved ? 'check' : 'bookmark', 14)}
+            <span>${cardSaved ? 'Saved' : 'Save'}</span>
+          </button>
         </div>
       </div>
 

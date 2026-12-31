@@ -136,7 +136,7 @@ function renderExpressComposer(state) {
 }
 
 // ===== EXPRESS RESULT CARD =====
-function renderExpressCard(card, copiedId) {
+function renderExpressCard(card, copiedId, savedKeys = {}) {
   if (!card) return '';
 
   const sourceBadge =
@@ -145,14 +145,25 @@ function renderExpressCard(card, copiedId) {
       : `<span class="meta-pill">${card.thinkingLevel === 'medium' ? 'Deep (Med)' : 'Fast (Low)'}${card.latencyMs ? ` · ${(card.latencyMs / 1000).toFixed(1)}s` : ''}</span>`;
 
   const phrasingsHtml = card.phrasings
-    .map((opt) => {
+    .map((opt, idx) => {
       const cid = `exp-${opt.id}`;
       const copied = copiedId === cid;
+      const saved = Boolean(savedKeys[`express-${opt.phrasing}`]);
       return `
         <article class="phrasing-card">
           <div class="phrasing-top">
             <span class="phrasing-style">${esc(opt.style)}</span>
             <div class="phrasing-actions">
+              <button
+                type="button"
+                class="copy-btn tactile ${saved ? 'copied' : ''}"
+                data-save-express-idx="${idx}"
+                aria-label="Save ${esc(opt.style)} phrasing"
+                title="${saved ? 'Saved to phrasebook' : 'Save phrasing to phrasebook'}"
+              >
+                ${icon(saved ? 'check' : 'bookmark', 14)}
+                <span>${saved ? 'Saved' : 'Save'}</span>
+              </button>
               <button
                 type="button"
                 class="copy-btn tactile"
@@ -339,6 +350,6 @@ export function renderExpressView(state) {
     ${errorBanner}
     ${noticeBanner}
     ${renderRehearsePanel(state)}
-    ${renderExpressCard(state.express.card, state.copiedId)}
+    ${renderExpressCard(state.express.card, state.copiedId, state.saved?.savedKeys)}
   `;
 }

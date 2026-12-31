@@ -20,14 +20,15 @@ import { createInitialLiveState, createLiveController } from './liveController.j
 import { renderTranslationCard } from './renderCard.js';
 import { renderExpressView } from './renderExpress.js';
 import { renderLiveView } from './renderLive.js';
+import { renderSavedView } from './renderSaved.js';
 import {
   renderDecodeComposer,
   renderDemoStrip,
   renderModeDock,
-  renderPhasePlaceholder,
   renderSettingsModal,
   renderTopBar,
 } from './renderViews.js';
+import { createInitialSavedState, createSavedController } from './savedController.js';
 
 // ===== STATE =====
 const state = {
@@ -54,12 +55,23 @@ const state = {
   error: null,
   live: createInitialLiveState(),
   express: createInitialExpressState(),
+  saved: createInitialSavedState(),
 };
 
 let activeRecorder = null;
 const root = document.getElementById('app');
 const liveCtrl = createLiveController({ state, render });
 const expressCtrl = createExpressController({ state, render });
+const savedCtrl = createSavedController({
+  state,
+  render,
+  onRehearseScript: (scriptText) => {
+    state.express.rehearse.targetScript = scriptText;
+    state.express.rehearse.open = true;
+    state.activeMode = 'express';
+    render();
+  },
+});
 
 // ===== RENDER =====
 function syncDocumentAttributes() {
@@ -84,13 +96,17 @@ function render() {
         ${renderDecodeComposer(state)}
         ${errorBanner}
         ${noticeBanner}
-        ${renderTranslationCard(state.card, { lensOpen: state.lensOpen, copiedId: state.copiedId })}
+        ${renderTranslationCard(state.card, {
+          lensOpen: state.lensOpen,
+          copiedId: state.copiedId,
+          savedKeys: state.saved.savedKeys,
+        })}
       `
       : state.activeMode === 'live'
         ? renderLiveView(state)
         : state.activeMode === 'express'
           ? renderExpressView(state)
-          : renderPhasePlaceholder(state.activeMode);
+          : renderSavedView(state);
 
   root.innerHTML = `
     <div class="app-shell">
@@ -104,6 +120,7 @@ function render() {
 
   bindInputs();
   expressCtrl.bindInputs(root);
+  savedCtrl.bindInputs(root);
   liveCtrl.attachCameraPreview();
 }
 
@@ -276,23 +293,14 @@ root.addEventListener('click', async (event) => {
 
   if (target.dataset.depth) {
     state.thinkingDepth = target.dataset.depth === 'medium' ? 'medium' : 'low';
+    savedCtrl.syncSensoryPrefs();
     render();
     return;
   }
 
-  if (target.dataset.playDemo) {
-    handlePlayDemo(target.dataset.playDemo);
-    return;
-  }
-
-  if (target.dataset.decodeDemo) {
-    handleDecodeDemo(target.dataset.decodeDemo);
-    return;
-  }
-
-  if (liveCtrl.handleAction(target) || expressCtrl.handleAction(target)) {
-    return;
-  }
+  if (target.dataset.playDemo) { handlePlayDemo(target.dataset.playDemo); return; }
+  if (target.dataset.decodeDemo) { handleDecodeDemo(target.dataset.decodeDemo); return; }
+  if (liveCtrl.handleAction(target) || expressCtrl.handleAction(target) || savedCtrl.handleAction(target)) return;
 
   if (target.dataset.copyId) {
     const cid = target.dataset.copyId;
@@ -301,28 +309,26 @@ root.addEventListener('click', async (event) => {
       state.copiedId = cid;
       render();
       setTimeout(() => {
-        if (state.copiedId === cid) {
-          state.copiedId = null;
-          render();
-        }
+        if (state.copiedId === cid) { state.copiedId = null; render(); }
       }, 1500);
-    } catch {
-      // Clipboard blocked in restricted context.
-    }
+    } catch { /* Clipboard blocked in restricted context. */ }
     return;
   }
 
   switch (target.dataset.action) {
     case 'toggle-depth':
       state.thinkingDepth = state.thinkingDepth === 'low' ? 'medium' : 'low';
+      savedCtrl.syncSensoryPrefs();
       render();
       break;
     case 'toggle-calm':
       state.calmMode = !state.calmMode;
+      savedCtrl.syncSensoryPrefs();
       render();
       break;
     case 'toggle-dark':
       state.darkMode = !state.darkMode;
+      savedCtrl.syncSensoryPrefs();
       render();
       break;
     case 'open-settings':
@@ -338,12 +344,7 @@ root.addEventListener('click', async (event) => {
       setSessionApiKey(state.byokDraft);
       state.settingsOpen = false;
       render();
-      fetchHealth()
-        .then((h) => {
-          state.serverKeyActive = Boolean(h.apiKeyConfigured);
-          render();
-        })
-        .catch(() => {});
+      fetchHealth().then((h) => { state.serverKeyActive = Boolean(h.apiKeyConfigured); render(); }).catch(() => {});
       break;
     case 'pick-file':
       document.getElementById('clip-file-input')?.click();
@@ -375,24 +376,11 @@ root.addEventListener('click', async (event) => {
 
 // ===== BOOTSTRAP =====
 render();
-fetchHealth()
-  .then((health) => {
-    state.serverKeyActive = Boolean(health.apiKeyConfigured);
-    state.thinkingDepth = health.defaultThinkingLevel || 'low';
-    render();
-  })
-  .catch(() => {});
-
-fetchDemos()
-  .then((demos) => {
-    state.demos = demos;
-    render();
-  })
-  .catch(() => {});
-
-fetchExpressDemos()
-  .then((demos) => {
-    state.express.demos = demos;
-    render();
-  })
-  .catch(() => {});
+fetchHealth().then((h) => {
+  state.serverKeyActive = Boolean(h.apiKeyConfigured);
+  state.thinkingDepth = h.defaultThinkingLevel || 'low';
+  render();
+}).catch(() => {});
+fetchDemos().then((d) => { state.demos = d; render(); }).catch(() => {});
+fetchExpressDemos().then((d) => { state.express.demos = d; render(); }).catch(() => {});
+void savedCtrl.init();
