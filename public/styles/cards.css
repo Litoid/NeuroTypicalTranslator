@@ -1,0 +1,294 @@
+/* made by alienGraphs | Translation Card anatomy, confidence bars, and Attwood Lens drawer styles */
+
+/* ===== TRANSLATION CARD SHELL ===== */
+.tcard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tcard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tcard-headline {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.meta-pill.preview {
+  background: var(--bg-warn-soft);
+  color: var(--conf-possible);
+}
+
+/* ===== LITERAL WORDS BLOCK ===== */
+.literal-box {
+  background: var(--bg-quote);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 12px 14px;
+}
+
+.section-kicker {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.literal-quote {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* ===== TONE & VISUAL CUES ===== */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cue-chip {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cue-chip-src {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* ===== POSSIBILITIES (EPISTEMIC HUMILITY) ===== */
+.stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.possibility-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  background: var(--bg-page);
+}
+
+.possibility-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.conf-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.conf-badge.likely {
+  background: var(--conf-likely-bg);
+  color: var(--conf-likely);
+}
+
+.conf-badge.possible {
+  background: var(--conf-possible-bg);
+  color: var(--conf-possible);
+}
+
+.conf-badge.less_likely {
+  background: var(--conf-less-bg);
+  color: var(--conf-less);
+}
+
+.conf-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.conf-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.conf-fill.likely {
+  background: var(--conf-likely);
+}
+
+.conf-fill.possible {
+  background: var(--conf-possible);
+}
+
+.conf-fill.less_likely {
+  background: var(--conf-less);
+}
+
+.possibility-meaning {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.possibility-evidence {
+  margin: 5px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* ===== CLARIFYING QUESTIONS ===== */
+.clarify-item {
+  background: var(--bg-clarify);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.clarify-q {
+  margin: 0;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+
+.clarify-why {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* ===== RESPONSE OPTIONS ===== */
+.reply-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.reply-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reply-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reply-style {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--bg-accent-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.reply-text {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+.reply-signals {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* ===== ATTWOOD LENS DRAWER ===== */
+.attwood-toggle {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.attwood-body {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.attwood-body p {
+  margin: 0;
+}
+
+.humility-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+@media (min-width: 720px) {
+  .reply-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -1,0 +1,157 @@
+/* made by alienGraphs | Sensory-first design tokens, dark/calm themes, and elastic press feedback */
+
+/* ===== LIGHT CALM THEME (DEFAULT) ===== */
+:root {
+  --bg-page: #f5f7f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf2f1;
+  --bg-quote: #eef5f6;
+  --bg-accent-soft: #e0f1f4;
+  --bg-clarify: #f3f7ee;
+  --bg-warn-soft: #fdf4e7;
+  --bg-danger-soft: #fdeeee;
+
+  --text-primary: #102128;
+  --text-secondary: #3d525c;
+  --text-muted: #5c717b;
+  --text-inverse: #ffffff;
+
+  --accent: #0f5c6e;
+  --accent-strong: #0a4452;
+  --border: #d5e0e2;
+  --border-strong: #b4c7cb;
+
+  --conf-likely: #1b6b52;
+  --conf-likely-bg: #e5f4ee;
+  --conf-possible: #9a5b08;
+  --conf-possible-bg: #fdf2df;
+  --conf-less: #52646d;
+  --conf-less-bg: #ecf0f2;
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow-card: 0 2px 10px rgba(16, 33, 40, 0.06);
+  --shadow-dock: 0 -2px 14px rgba(16, 33, 40, 0.08);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --touch-min: 44px;
+}
+
+/* ===== DARK CALM THEME ===== */
+:root[data-theme='dark'] {
+  --bg-page: #0d1519;
+  --bg-surface: #142026;
+  --bg-subtle: #1c2c34;
+  --bg-quote: #152a32;
+  --bg-accent-soft: #14343f;
+  --bg-clarify: #192b22;
+  --bg-warn-soft: #2e2414;
+  --bg-danger-soft: #311a1b;
+
+  --text-primary: #eef4f6;
+  --text-secondary: #b9cad1;
+  --text-muted: #8ea5ae;
+  --text-inverse: #091317;
+
+  --accent: #5ec2d4;
+  --accent-strong: #81d4e3;
+  --border: #263a44;
+  --border-strong: #37515e;
+
+  --conf-likely: #6bd3ab;
+  --conf-likely-bg: #153127;
+  --conf-possible: #f0b55a;
+  --conf-possible-bg: #322614;
+  --conf-less: #9fb2ba;
+  --conf-less-bg: #1f2d34;
+
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-dock: 0 -2px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* ===== CALM / LOW-STIM OVERRIDES ===== */
+:root[data-calm='true'] {
+  --shadow-card: none;
+  --shadow-dock: none;
+}
+
+:root[data-calm='true'] *,
+:root[data-calm='true'] *::before,
+:root[data-calm='true'] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* ===== BASE RESET ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ===== ELASTIC PRESS-GROW TACTILE FEEDBACK ===== */
+@keyframes elasticPop {
+  0% {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tactile {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tactile:hover:not(:disabled) {
+  transform: scale(1.02);
+}
+
+.tactile:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.tactile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
