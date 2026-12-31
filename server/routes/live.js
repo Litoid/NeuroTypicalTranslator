@@ -5,19 +5,28 @@ import {
   resolveContextPreset,
   resolveThinkingLevel,
 } from '../config/models.js';
+import { clampThermometerLevel } from '../schemas/expressSchema.js';
+import { resolveRehearsePersona } from '../prompts/rehearsePrompt.js';
 import { readJsonBody, sendJson } from '../lib/httpUtils.js';
 import { provisionLiveSession } from '../services/geminiLive.js';
 
 // ===== VALIDATION =====
 const INTERACTION_ID_RE = /^[a-zA-Z0-9._:-]{4,160}$/;
+const VALID_LIVE_MODES = new Set(['listen', 'rehearse']);
 
 // ===== ROUTE HANDLER =====
 export async function handleLiveSessionRequest(req, res, options = {}) {
   try {
     const body = await readJsonBody(req, 64 * 1024);
+    const modeCandidate = String(body.mode || 'listen').trim().toLowerCase();
+    const mode = VALID_LIVE_MODES.has(modeCandidate) ? modeCandidate : 'listen';
     const contextPreset = resolveContextPreset(body.contextPreset);
     const thinkingLevel = resolveThinkingLevel(body.thinkingLevel);
-    const whisperEnabled = Boolean(body.whisperEnabled);
+    const whisperEnabled = mode === 'rehearse' ? true : Boolean(body.whisperEnabled);
+    const persona = resolveRehearsePersona(body.persona, contextPreset);
+    const targetScript =
+      typeof body.targetScript === 'string' ? body.targetScript.trim().slice(0, 1000) : '';
+    const thermometerLevel = clampThermometerLevel(body.thermometerLevel, 3);
     const refreshInteractionId =
       typeof body.interactionId === 'string' ? body.interactionId.trim() : '';
 
@@ -32,15 +41,21 @@ export async function handleLiveSessionRequest(req, res, options = {}) {
       return sendJson(res, 503, {
         code: 'API_KEY_REQUIRED',
         error:
-          'No API key configured yet. Add your Gemini API key in Settings (session-only) or set GEMINI_API_KEY on the server to start Live Listen.',
+          mode === 'rehearse'
+            ? 'No API key configured yet. Add your Gemini API key in Settings (session-only) or set GEMINI_API_KEY on the server to start Rehearse Out Loud.'
+            : 'No API key configured yet. Add your Gemini API key in Settings (session-only) or set GEMINI_API_KEY on the server to start Live Listen.',
       });
     }
 
     const session = await provisionLiveSession({
       apiKey,
+      mode,
       contextPreset,
       thinkingLevel,
       whisperEnabled,
+      persona,
+      targetScript,
+      thermometerLevel,
       refreshInteractionId,
       fetchImpl: options.fetchImpl || fetch,
     });

@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODELS, resolveApiKey, resolveThinkingLevel } from './config/models.js';
 import { DEMO_SCENARIOS } from './data/demoScenarios.js';
+import { EXPRESS_DEMOS } from './data/expressDemos.js';
 import { handleDecodeRequest } from './routes/decode.js';
+import { handleExpressRequest } from './routes/express.js';
 import { handleLiveSessionRequest } from './routes/live.js';
 import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
 
@@ -25,9 +27,10 @@ export function createRequestHandler(options = {}) {
       return sendJson(res, 200, {
         ok: true,
         service: 'neurotypical-translator',
-        phase: 2,
+        phase: 3,
         models: {
           decode: MODELS.DECODE,
+          express: MODELS.EXPRESS,
           live: MODELS.LIVE,
         },
         defaultThinkingLevel: resolveThinkingLevel(),
@@ -41,8 +44,17 @@ export function createRequestHandler(options = {}) {
       return sendJson(res, 200, { demos: publicDemos });
     }
 
+    if (method === 'GET' && pathname === '/api/express/demos') {
+      const publicExpressDemos = EXPRESS_DEMOS.map(({ sampleCard: _sample, ...rest }) => rest);
+      return sendJson(res, 200, { demos: publicExpressDemos });
+    }
+
     if (method === 'POST' && pathname === '/api/decode') {
       return handleDecodeRequest(req, res, options);
+    }
+
+    if (method === 'POST' && pathname === '/api/express') {
+      return handleExpressRequest(req, res, options);
     }
 
     if (method === 'POST' && pathname === '/api/live/session') {

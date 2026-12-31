@@ -72,6 +72,10 @@ const PATHS = Object.freeze({
     '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
   radio:
     '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/>',
+  thermometer:
+    '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+  bridge:
+    '<path d="M4 18v-5a8 8 0 0 1 16 0v5"/><path d="M2 18h20"/><path d="M8 18v-4"/><path d="M16 18v-4"/>',
 });
 
 export function icon(name, size = 17, extraClass = '') {

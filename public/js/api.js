@@ -33,6 +33,13 @@ export async function fetchDemos() {
   return Array.isArray(data.demos) ? data.demos : [];
 }
 
+export async function fetchExpressDemos() {
+  const res = await fetch('/api/express/demos');
+  if (!res.ok) throw new Error('Could not load Express starter scenarios.');
+  const data = await res.json();
+  return Array.isArray(data.demos) ? data.demos : [];
+}
+
 export async function decodeInput(payload) {
   const res = await fetch('/api/decode', {
     method: 'POST',
@@ -48,6 +55,21 @@ export async function decodeInput(payload) {
   return body;
 }
 
+export async function expressThought(payload) {
+  const res = await fetch('/api/express', {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(body.error || 'Could not generate phrasings.');
+    err.code = body.code;
+    throw err;
+  }
+  return body;
+}
+
 export async function createLiveSession(payload = {}) {
   const res = await fetch('/api/live/session', {
     method: 'POST',
@@ -56,7 +78,7 @@ export async function createLiveSession(payload = {}) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(body.error || 'Could not start Live Listen session.');
+    const err = new Error(body.error || 'Could not start Live session.');
     err.code = body.code;
     throw err;
   }

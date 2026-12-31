@@ -1,0 +1,344 @@
+// made by alienGraphs | Express tab renderer: Emotional Thermometer, 3 Phrasings, Double Empathy & Rehearse Out Loud
+
+import { esc, icon } from './icons.js';
+
+// ===== THERMOMETER & PERSONA METADATA =====
+const THERMOMETER_STEPS = Object.freeze([
+  { level: 1, short: 'Calm', label: 'Calm & Steady', hint: 'Balanced bandwidth' },
+  { level: 2, short: 'Mild', label: 'Mild Friction', hint: 'Slight tension' },
+  { level: 3, short: 'Rising', label: 'Rising Load', hint: 'Protect energy early' },
+  { level: 4, short: 'Overload', label: 'Sensory / Emotional Overload', hint: 'Keep words short' },
+  { level: 5, short: 'Critical', label: 'Near Shutdown / Meltdown', hint: '1-sentence exit' },
+]);
+
+const REHEARSE_PERSONAS = Object.freeze([
+  { id: 'coworker', label: 'Coworker', iconName: 'work' },
+  { id: 'manager', label: 'Manager', iconName: 'shield' },
+  { id: 'partner', label: 'Partner', iconName: 'partner' },
+  { id: 'friend', label: 'Friend', iconName: 'friends' },
+]);
+
+const REHEARSE_STATUS_LABELS = Object.freeze({
+  idle: 'Ready to practice out loud',
+  connecting: 'Connecting voice role-play...',
+  listening: 'Role-play active — speak your turn',
+  decoding: 'Generating calm post-turn feedback...',
+  reconnecting: 'Reconnecting session...',
+  disconnected: 'Rehearsal paused',
+  error: 'Rehearsal error',
+});
+
+// ===== STARTER STRIP =====
+function renderExpressDemoStrip(state) {
+  const demos = state.express.demos || [];
+  if (!demos.length) return '';
+
+  const items = demos
+    .map((demo) => {
+      const selected = state.express.selectedDemoId === demo.id;
+      return `
+        <button
+          type="button"
+          class="express-demo-chip tactile ${selected ? 'selected' : ''}"
+          data-express-demo="${esc(demo.id)}"
+          ${state.express.busy ? 'disabled' : ''}
+        >
+          <span class="express-demo-title">${esc(demo.title)}</span>
+          <span class="express-demo-sub">${esc(demo.subtitle)}</span>
+        </button>`;
+    })
+    .join('');
+
+  return `
+    <section class="panel" aria-label="Express starter scenarios">
+      <div class="panel-header">
+        <h2 class="panel-title">${icon('express', 17)}<span>Try a Real-Life Need</span></h2>
+        <span class="meta-pill">1-Tap Phrasings</span>
+      </div>
+      <div class="express-demo-grid">${items}</div>
+    </section>`;
+}
+
+// ===== EMOTIONAL THERMOMETER =====
+function renderThermometerSelector(level) {
+  const activeStep = THERMOMETER_STEPS[level - 1] || THERMOMETER_STEPS[2];
+  const buttons = THERMOMETER_STEPS.map(
+    (step) => `
+      <button
+        type="button"
+        class="therm-step tactile level-${step.level} ${level === step.level ? 'active' : ''}"
+        data-thermometer="${step.level}"
+        aria-pressed="${level === step.level ? 'true' : 'false'}"
+        aria-label="Level ${step.level}: ${step.label}"
+      >
+        <span class="therm-num">${step.level}</span>
+        <span class="therm-short">${step.short}</span>
+      </button>`,
+  ).join('');
+
+  return `
+    <div class="therm-box" role="group" aria-label="Attwood Emotional Thermometer 1 to 5">
+      <div class="therm-head">
+        <span class="section-kicker" style="margin:0">${icon('thermometer', 14)}Emotional Thermometer (1–5)</span>
+        <span class="therm-badge level-${activeStep.level}">${activeStep.level}/5 · ${esc(activeStep.label)}</span>
+      </div>
+      <div class="therm-grid">${buttons}</div>
+      <p class="therm-hint">${esc(activeStep.hint)} — phrasing length adapts automatically to your load.</p>
+    </div>`;
+}
+
+// ===== EXPRESS COMPOSER =====
+function renderExpressComposer(state) {
+  const ex = state.express;
+  const canSubmit = !ex.busy && ex.rawThought.trim().length > 0;
+
+  return `
+    <section class="panel" aria-label="Express raw thought composer">
+      <textarea
+        id="express-text"
+        class="composer-textarea"
+        placeholder="Type your raw literal thought, boundary, or sensory overload (e.g., 'This meeting is too loud and I need 20 minutes alone before answering')..."
+        aria-label="Raw literal thought or sensory state"
+      >${esc(ex.rawThought)}</textarea>
+      <input
+        id="express-note"
+        class="composer-note"
+        type="text"
+        value="${esc(ex.contextNote)}"
+        placeholder="Optional context (e.g., 'Slack message to manager' or 'saying this before leaving early')"
+        aria-label="Optional context note"
+      />
+      ${renderThermometerSelector(ex.thermometerLevel)}
+      <div class="composer-actions">
+        <button
+          type="button"
+          class="icon-btn tactile ${ex.rehearse.open ? 'active' : ''}"
+          data-action="toggle-rehearse-drawer"
+          aria-expanded="${ex.rehearse.open ? 'true' : 'false'}"
+        >
+          ${icon('mic', 16)}
+          <span>Rehearse Out Loud</span>
+        </button>
+        <button
+          type="button"
+          class="primary-btn tactile"
+          data-action="submit-express"
+          ${canSubmit ? '' : 'disabled'}
+        >
+          ${
+            ex.busy
+              ? `${icon('loader', 17, 'spin')}<span>Translating...</span>`
+              : `<span>3 Phrasings</span>${icon('arrowRight', 17)}`
+          }
+        </button>
+      </div>
+    </section>`;
+}
+
+// ===== EXPRESS RESULT CARD =====
+function renderExpressCard(card, copiedId) {
+  if (!card) return '';
+
+  const sourceBadge =
+    card.source === 'sample_preview'
+      ? '<span class="meta-pill preview">Sample Preview</span>'
+      : `<span class="meta-pill">${card.thinkingLevel === 'medium' ? 'Deep (Med)' : 'Fast (Low)'}${card.latencyMs ? ` · ${(card.latencyMs / 1000).toFixed(1)}s` : ''}</span>`;
+
+  const phrasingsHtml = card.phrasings
+    .map((opt) => {
+      const cid = `exp-${opt.id}`;
+      const copied = copiedId === cid;
+      return `
+        <article class="phrasing-card">
+          <div class="phrasing-top">
+            <span class="phrasing-style">${esc(opt.style)}</span>
+            <div class="phrasing-actions">
+              <button
+                type="button"
+                class="copy-btn tactile"
+                data-rehearse-script="${esc(opt.phrasing)}"
+                aria-label="Rehearse ${esc(opt.style)} out loud"
+                title="Rehearse this phrasing out loud"
+              >
+                ${icon('mic', 14)}
+                <span>Rehearse</span>
+              </button>
+              <button
+                type="button"
+                class="copy-btn tactile ${copied ? 'copied' : ''}"
+                data-copy-id="${cid}"
+                data-copy-text="${esc(opt.phrasing)}"
+                aria-label="Copy ${esc(opt.style)} phrasing"
+              >
+                ${icon(copied ? 'check' : 'copy', 14)}
+                <span>${copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          </div>
+          <p class="phrasing-script">“${esc(opt.phrasing)}”</p>
+          <p class="phrasing-signals"><strong>Signals to NT listener:</strong> ${esc(opt.whatItSignals)}</p>
+          <p class="phrasing-when">${esc(opt.whenToUse)}</p>
+        </article>`;
+    })
+    .join('');
+
+  return `
+    <article class="tcard" aria-label="Express phrasings result">
+      <div class="tcard-head">
+        <h2 class="tcard-headline">${esc(card.summaryHeadline)}</h2>
+        ${sourceBadge}
+      </div>
+
+      <div class="therm-result-banner level-${card.thermometer.level}">
+        <div class="therm-result-top">
+          ${icon('thermometer', 16)}
+          <strong>Thermometer ${card.thermometer.level}/5 · ${esc(card.thermometer.label)}</strong>
+        </div>
+        <p class="therm-result-tip">${esc(card.thermometer.regulationTip)}</p>
+      </div>
+
+      <div>
+        <h3 class="section-kicker">${icon('reply', 14)}3 Authentic Phrasings</h3>
+        <div class="phrasing-grid">${phrasingsHtml}</div>
+      </div>
+
+      <div class="bridge-box">
+        <h3 class="section-kicker" style="margin-bottom:8px">${icon('bridge', 14)}Double Empathy Bridge</h3>
+        <p class="bridge-line"><strong>Your need:</strong> ${esc(card.doubleEmpathyBridge.neurodivergentNeed)}</p>
+        <p class="bridge-line"><strong>What reassures an NT listener:</strong> ${esc(card.doubleEmpathyBridge.neurotypicalTakeaway)}</p>
+        <p class="bridge-note">${esc(card.doubleEmpathyBridge.bridgeNote)}</p>
+      </div>
+    </article>`;
+}
+
+// ===== REHEARSE OUT LOUD PANEL =====
+function renderRehearsePanel(state) {
+  const rh = state.express.rehearse;
+  if (!rh.open) return '';
+
+  const isConnecting = rh.status === 'connecting';
+  const statusLabel = REHEARSE_STATUS_LABELS[rh.status] || REHEARSE_STATUS_LABELS.idle;
+
+  const personasHtml = REHEARSE_PERSONAS.map(
+    (p) => `
+      <button
+        type="button"
+        class="preset-pill tactile ${rh.persona === p.id ? 'active' : ''}"
+        data-rehearse-persona="${p.id}"
+        ${rh.active ? 'disabled' : ''}
+      >
+        ${icon(p.iconName, 14)}
+        <span>${p.label}</span>
+      </button>`,
+  ).join('');
+
+  const transcriptHtml = rh.transcriptLines.length
+    ? `
+      <div class="live-transcript-strip" aria-live="polite">
+        <span class="live-transcript-label">${icon('radio', 13)}Practice Transcript</span>
+        <div class="live-transcript-lines">
+          ${rh.transcriptLines
+            .map(
+              (line) =>
+                `<p class="live-transcript-line ${line.isFinal ? '' : 'interim'}"><strong>${esc(line.role)}:</strong> ${esc(line.text)}</p>`,
+            )
+            .join('')}
+        </div>
+      </div>`
+    : '';
+
+  const activeFeedback = rh.feedbackCards[rh.selectedFeedbackIdx] || null;
+  const feedbackHtml = activeFeedback
+    ? `
+      <div class="rehearse-feedback-card" aria-label="Post-turn rehearsal feedback">
+        <div class="panel-header" style="margin-bottom:6px">
+          <span class="section-kicker" style="margin:0">${icon('brain', 14)}Post-Turn Coaching</span>
+          <span class="therm-badge level-${activeFeedback.thermometerCheck}">Load Check ${activeFeedback.thermometerCheck}/5</span>
+        </div>
+        ${activeFeedback.partnerReply ? `<p class="rehearse-reply"><strong>Partner said:</strong> “${esc(activeFeedback.partnerReply)}”</p>` : ''}
+        <p class="rehearse-line"><strong>What landed well:</strong> ${esc(activeFeedback.whatLandedWell)}</p>
+        <p class="rehearse-line"><strong>How it likely landed:</strong> ${esc(activeFeedback.listenerPerception)}</p>
+        <p class="rehearse-line"><strong>Optional tweak:</strong> ${esc(activeFeedback.concreteTweak)}</p>
+        <p class="rehearse-pace">${esc(activeFeedback.pacingNote)}</p>
+      </div>`
+    : '';
+
+  const historyPills =
+    rh.feedbackCards.length > 1
+      ? `<div class="live-history-row">${rh.feedbackCards
+          .map(
+            (_, idx) => `
+              <button
+                type="button"
+                class="live-history-pill tactile ${idx === rh.selectedFeedbackIdx ? 'active' : ''}"
+                data-rehearse-feedback-idx="${idx}"
+              >Turn ${rh.feedbackCards.length - idx}</button>`,
+          )
+          .join('')}</div>`
+      : '';
+
+  return `
+    <section class="panel rehearse-panel" aria-label="Rehearse Out Loud voice role-play">
+      <div class="panel-header" style="margin-bottom:0">
+        <h2 class="panel-title">${icon('headphones', 17)}<span>Rehearse Out Loud (Gemini Live)</span></h2>
+        <span class="meta-pill ${rh.active ? 'live-status-pill active' : ''}">${rh.active ? 'Live Role-Play' : 'Optional'}</span>
+      </div>
+      <div class="live-privacy-note">
+        ${icon('shield', 16)}
+        <span>Practice saying your phrasing aloud. AI plays your chosen role via WebRTC (<code>store: false</code>) and gives calm, concrete feedback after each turn.</span>
+      </div>
+      <div class="rehearse-persona-row" role="group" aria-label="Role-play persona">${personasHtml}</div>
+      ${rh.targetScript ? `<div class="literal-box"><p class="section-kicker" style="margin-bottom:4px">Practicing script</p><p class="literal-quote">“${esc(rh.targetScript)}”</p></div>` : ''}
+      <p class="live-status-text">${isConnecting ? icon('loader', 15, 'spin') : icon('radio', 15)}<span>${esc(statusLabel)}</span></p>
+      <div class="rehearse-controls">
+        <button
+          type="button"
+          class="primary-btn tactile ${rh.active ? 'live-main-btn danger' : ''}"
+          data-action="rehearse-toggle"
+          ${isConnecting ? 'disabled' : ''}
+        >
+          ${rh.active ? `${icon('stop', 17)}<span>End Rehearsal</span>` : `${icon('mic', 17)}<span>Start Voice Rehearsal</span>`}
+        </button>
+        <button
+          type="button"
+          class="icon-btn tactile"
+          data-action="rehearse-mute"
+          ${rh.active ? '' : 'disabled'}
+        >
+          ${icon(rh.muted ? 'micOff' : 'mic', 16)}
+          <span>${rh.muted ? 'Unmute' : 'Mute'}</span>
+        </button>
+        <button
+          type="button"
+          class="icon-btn tactile"
+          data-action="rehearse-feedback-now"
+          ${rh.active ? '' : 'disabled'}
+        >
+          ${icon('sparkles', 16)}
+          <span>Feedback</span>
+        </button>
+      </div>
+      ${transcriptHtml}
+      ${historyPills}
+      ${feedbackHtml}
+    </section>`;
+}
+
+// ===== MAIN EXPRESS VIEW =====
+export function renderExpressView(state) {
+  const errorBanner = state.error
+    ? `<div class="status-banner error" role="alert">${icon('alert', 18)}<span>${esc(state.error)}</span></div>`
+    : '';
+  const noticeBanner = state.notice
+    ? `<div class="status-banner info" role="status">${icon('info', 18)}<span>${esc(state.notice)}</span></div>`
+    : '';
+
+  return `
+    ${renderExpressDemoStrip(state)}
+    ${renderExpressComposer(state)}
+    ${errorBanner}
+    ${noticeBanner}
+    ${renderRehearsePanel(state)}
+    ${renderExpressCard(state.express.card, state.copiedId)}
+  `;
+}
