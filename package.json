@@ -1,0 +1,17 @@
+{
+  "name": "neurotypical-translator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Live neurotypical translator and social-pragmatics bridge for neurodivergent minds.",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "check": "node scripts/check-syntax.js",
+    "test": "node --test tests/*.test.js",
+    "audit": "node scripts/audit-repo.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

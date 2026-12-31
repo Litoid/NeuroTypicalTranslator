@@ -1,0 +1,74 @@
+// made by alienGraphs | Zero-dependency Node 22 HTTP server serving API and PWA assets
+
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MODELS, resolveApiKey, resolveThinkingLevel } from './config/models.js';
+import { DEMO_SCENARIOS } from './data/demoScenarios.js';
+import { handleDecodeRequest } from './routes/decode.js';
+import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+
+// ===== REQUEST ROUTER =====
+export function createRequestHandler(options = {}) {
+  return async function handleRequest(req, res) {
+    const method = (req.method || 'GET').toUpperCase();
+    const url = new URL(req.url || '/', 'http://localhost');
+    const pathname = url.pathname;
+
+    if (method === 'GET' && pathname === '/api/health') {
+      const { source } = resolveApiKey(req);
+      return sendJson(res, 200, {
+        ok: true,
+        service: 'neurotypical-translator',
+        phase: 1,
+        models: {
+          decode: MODELS.DECODE,
+          live: MODELS.LIVE,
+        },
+        defaultThinkingLevel: resolveThinkingLevel(),
+        apiKeyConfigured: source !== 'none',
+        apiKeySource: source,
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/demos') {
+      const publicDemos = DEMO_SCENARIOS.map(({ sampleCard: _sample, ...rest }) => rest);
+      return sendJson(res, 200, { demos: publicDemos });
+    }
+
+    if (method === 'POST' && pathname === '/api/decode') {
+      return handleDecodeRequest(req, res, options);
+    }
+
+    if (pathname.startsWith('/api/')) {
+      return sendJson(res, 404, { error: 'API route not found.' });
+    }
+
+    if (method === 'GET' || method === 'HEAD') {
+      return serveStaticAsset(PUBLIC_DIR, pathname, res);
+    }
+
+    return sendJson(res, 405, { error: 'Method not allowed.' });
+  };
+}
+
+export function createServer(options = {}) {
+  return http.createServer(createRequestHandler(options));
+}
+
+// ===== STANDALONE LAUNCH =====
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectRun) {
+  const port = Number(process.env.PORT || 8080);
+  const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+  const server = createServer();
+  server.listen(port, host, () => {
+    console.log(`NeuroTypicalTranslator listening on http://localhost:${port}`);
+  });
+}
