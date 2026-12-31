@@ -1,0 +1,334 @@
+/* made by alienGraphs | Express tab, Emotional Thermometer 1-5, Phrasing cards, and Rehearse Out Loud styles */
+
+/* ===== STARTER SCENARIOS ===== */
+.express-demo-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.express-demo-chip {
+  text-align: left;
+  min-height: var(--touch-min);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.express-demo-chip.selected {
+  border-color: var(--accent);
+  background: var(--bg-accent-soft);
+}
+
+.express-demo-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.express-demo-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ===== EMOTIONAL THERMOMETER (1-5) ===== */
+.therm-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.therm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.therm-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.therm-step {
+  min-height: 48px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.therm-num {
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.therm-short {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.therm-step.active.level-1 {
+  background: var(--conf-likely-bg);
+  border-color: var(--conf-likely);
+  color: var(--conf-likely);
+}
+
+.therm-step.active.level-2 {
+  background: var(--bg-accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.therm-step.active.level-3 {
+  background: var(--conf-possible-bg);
+  border-color: var(--conf-possible);
+  color: var(--conf-possible);
+}
+
+.therm-step.active.level-4 {
+  background: var(--bg-warn-soft);
+  border-color: #c75b12;
+  color: #b54708;
+}
+
+.therm-step.active.level-5 {
+  background: var(--bg-danger-soft);
+  border-color: #c94c4c;
+  color: #b42318;
+}
+
+:root[data-theme='dark'] .therm-step.active.level-4 {
+  color: #ffb27d;
+}
+
+:root[data-theme='dark'] .therm-step.active.level-5 {
+  color: #ff9a9a;
+}
+
+.therm-step.active .therm-short {
+  color: inherit;
+}
+
+.therm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.therm-badge.level-1 {
+  background: var(--conf-likely-bg);
+  color: var(--conf-likely);
+}
+
+.therm-badge.level-2 {
+  background: var(--bg-accent-soft);
+  color: var(--accent);
+}
+
+.therm-badge.level-3 {
+  background: var(--conf-possible-bg);
+  color: var(--conf-possible);
+}
+
+.therm-badge.level-4,
+.therm-badge.level-5 {
+  background: var(--bg-danger-soft);
+  color: #b42318;
+}
+
+:root[data-theme='dark'] .therm-badge.level-4,
+:root[data-theme='dark'] .therm-badge.level-5 {
+  color: #ff9a9a;
+}
+
+.therm-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ===== THERMOMETER RESULT & PHRASING CARDS ===== */
+.therm-result-banner {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-clarify);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.therm-result-banner.level-4,
+.therm-result-banner.level-5 {
+  background: var(--bg-warn-soft);
+  border-color: var(--conf-possible);
+}
+
+.therm-result-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+}
+
+.therm-result-tip {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.phrasing-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.phrasing-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--bg-page);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.phrasing-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phrasing-style {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.phrasing-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.phrasing-script {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.phrasing-signals {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.phrasing-when {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ===== DOUBLE EMPATHY BRIDGE ===== */
+.bridge-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-quote);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bridge-line {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.bridge-note {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* ===== REHEARSE OUT LOUD ===== */
+.rehearse-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-color: var(--accent);
+}
+
+.rehearse-persona-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rehearse-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rehearse-feedback-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-clarify);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rehearse-reply,
+.rehearse-line {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.rehearse-pace {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (min-width: 720px) {
+  .express-demo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

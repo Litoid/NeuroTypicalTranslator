@@ -3,6 +3,7 @@
 import {
   decodeInput,
   fetchDemos,
+  fetchExpressDemos,
   fetchHealth,
   getSessionApiKey,
   readFileAsAttachedMedia,
@@ -13,9 +14,11 @@ import {
   startVoiceNoteRecording,
   stopDemoSpeech,
 } from './audioCapture.js';
+import { createExpressController, createInitialExpressState } from './expressController.js';
 import { esc, icon } from './icons.js';
 import { createInitialLiveState, createLiveController } from './liveController.js';
 import { renderTranslationCard } from './renderCard.js';
+import { renderExpressView } from './renderExpress.js';
 import { renderLiveView } from './renderLive.js';
 import {
   renderDecodeComposer,
@@ -50,11 +53,13 @@ const state = {
   notice: null,
   error: null,
   live: createInitialLiveState(),
+  express: createInitialExpressState(),
 };
 
 let activeRecorder = null;
 const root = document.getElementById('app');
 const liveCtrl = createLiveController({ state, render });
+const expressCtrl = createExpressController({ state, render });
 
 // ===== RENDER =====
 function syncDocumentAttributes() {
@@ -83,7 +88,9 @@ function render() {
       `
       : state.activeMode === 'live'
         ? renderLiveView(state)
-        : renderPhasePlaceholder(state.activeMode);
+        : state.activeMode === 'express'
+          ? renderExpressView(state)
+          : renderPhasePlaceholder(state.activeMode);
 
   root.innerHTML = `
     <div class="app-shell">
@@ -96,6 +103,7 @@ function render() {
     </div>`;
 
   bindInputs();
+  expressCtrl.bindInputs(root);
   liveCtrl.attachCameraPreview();
 }
 
@@ -258,6 +266,9 @@ root.addEventListener('click', async (event) => {
   }
 
   if (target.dataset.mode) {
+    if (state.activeMode === 'express' && target.dataset.mode !== 'express') {
+      void expressCtrl.stopRehearsal();
+    }
     state.activeMode = target.dataset.mode;
     render();
     return;
@@ -279,7 +290,7 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
-  if (liveCtrl.handleAction(target)) {
+  if (liveCtrl.handleAction(target) || expressCtrl.handleAction(target)) {
     return;
   }
 
@@ -375,6 +386,13 @@ fetchHealth()
 fetchDemos()
   .then((demos) => {
     state.demos = demos;
+    render();
+  })
+  .catch(() => {});
+
+fetchExpressDemos()
+  .then((demos) => {
+    state.express.demos = demos;
     render();
   })
   .catch(() => {});

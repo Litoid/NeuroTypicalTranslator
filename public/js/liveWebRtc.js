@@ -41,6 +41,8 @@ export class GeminiLiveWebRtcSession {
     this.onStatus = options.onStatus || (() => {});
     this.onTranscript = options.onTranscript || (() => {});
     this.onCard = options.onCard || (() => {});
+    this.onToolCall = options.onToolCall || null;
+    this.includeModelTranscript = Boolean(options.includeModelTranscript);
     this.onError = options.onError || (() => {});
 
     this.mediaStream = null;
@@ -231,23 +233,13 @@ export class GeminiLiveWebRtcSession {
   }
 
   emitTranscriptSnapshot(entry, isFinal = false) {
-    if (entry.source !== 'user') return;
+    if (entry.source !== 'user' && !this.includeModelTranscript) return;
     const text = `${entry.finalParts.join('')}${entry.interim ? ` ${entry.interim}` : ''}`.trim();
-    if (text) this.onTranscript({ text, isFinal });
+    if (text) this.onTranscript({ text, isFinal, source: entry.source || 'user' });
   }
 
   handleFunctionCall(event) {
     const { call_id: callId, name } = event;
-    if (name !== 'emit_translation_card') {
-      this.sendEvent({
-        event_type: 'function_result',
-        call_id: callId,
-        name,
-        is_error: true,
-        result: { error: `Unsupported tool: ${name}` },
-      });
-      return;
-    }
     let args = event.arguments || {};
     if (typeof args === 'string') {
       try {
@@ -256,19 +248,42 @@ export class GeminiLiveWebRtcSession {
         args = {};
       }
     }
-    const card = normalizeLiveCard(args, {
-      contextPreset: this.contextPreset,
-      thinkingLevel: this.thinkingLevel,
-      source: 'gemini_live',
-      fallbackLiteral: this.lastFinalTranscript || '(Live spoken utterance)',
-    });
-    this.onCard(card);
+    if (name === 'emit_translation_card') {
+      const card = normalizeLiveCard(args, {
+        contextPreset: this.contextPreset,
+        thinkingLevel: this.thinkingLevel,
+        source: 'gemini_live',
+        fallbackLiteral: this.lastFinalTranscript || '(Live spoken utterance)',
+      });
+      this.onCard(card);
+      this.sendEvent({
+        event_type: 'function_result',
+        call_id: callId,
+        name,
+        is_error: false,
+        result: { displayed: true, whisper_enabled: this.whisperEnabled },
+      });
+      return;
+    }
+    if (typeof this.onToolCall === 'function') {
+      const handled = this.onToolCall({ name, args, callId });
+      if (handled !== false) {
+        this.sendEvent({
+          event_type: 'function_result',
+          call_id: callId,
+          name,
+          is_error: false,
+          result: { displayed: true },
+        });
+        return;
+      }
+    }
     this.sendEvent({
       event_type: 'function_result',
       call_id: callId,
       name,
-      is_error: false,
-      result: { displayed: true, whisper_enabled: this.whisperEnabled },
+      is_error: true,
+      result: { error: `Unsupported tool: ${name}` },
     });
   }
 
@@ -298,14 +313,14 @@ export class GeminiLiveWebRtcSession {
     }
   }
 
+  sendTextPrompt(content) {
+    if (!content) return false;
+    return this.sendEvent({ event_type: 'input', content: String(content) });
+  }
+
   triggerDecodeNow() {
-    const sent = this.sendEvent({
-      event_type: 'input',
-      content: DECODE_NOW_PROMPT,
-    });
-    if (sent) {
-      this.onStatus('decoding');
-    }
+    const sent = this.sendTextPrompt(DECODE_NOW_PROMPT);
+    if (sent) this.onStatus('decoding');
     return sent;
   }
 

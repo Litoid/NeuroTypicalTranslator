@@ -5,6 +5,11 @@ import {
   EMIT_TRANSLATION_CARD_TOOL,
   buildLiveListenSystemInstruction,
 } from '../prompts/livePrompt.js';
+import {
+  EMIT_REHEARSAL_FEEDBACK_TOOL,
+  buildLiveRehearseSystemInstruction,
+  resolveRehearsePersona,
+} from '../prompts/rehearsePrompt.js';
 
 // ===== CONSTANTS =====
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
@@ -46,21 +51,33 @@ async function postGeminiJson({ url, apiKey, body, fetchImpl = fetch }) {
 // ===== LIVE INTERACTION CREATION =====
 export async function createLiveInteraction({
   apiKey,
+  mode = 'listen',
   contextPreset = 'work',
   thinkingLevel = 'low',
   whisperEnabled = false,
+  persona = '',
+  targetScript = '',
+  thermometerLevel = 3,
   fetchImpl = fetch,
 }) {
-  const systemInstruction = buildLiveListenSystemInstruction({
-    contextPreset,
-    whisperEnabled,
-  });
+  const isRehearse = mode === 'rehearse';
+  const systemInstruction = isRehearse
+    ? buildLiveRehearseSystemInstruction({
+        contextPreset,
+        persona: resolveRehearsePersona(persona, contextPreset),
+        targetScript,
+        thermometerLevel,
+      })
+    : buildLiveListenSystemInstruction({
+        contextPreset,
+        whisperEnabled,
+      });
 
   const body = {
     model: MODELS.LIVE,
     store: false,
     system_instruction: systemInstruction,
-    tools: [EMIT_TRANSLATION_CARD_TOOL],
+    tools: [isRehearse ? EMIT_REHEARSAL_FEEDBACK_TOOL : EMIT_TRANSLATION_CARD_TOOL],
     generation_config: {
       thinking_level: thinkingLevel === 'medium' ? 'medium' : 'low',
       speech_config: [
@@ -117,21 +134,31 @@ export async function mintInteractionAuthToken({
 // ===== FULL LIVE SESSION PROVISIONING =====
 export async function provisionLiveSession({
   apiKey,
+  mode = 'listen',
   contextPreset = 'work',
   thinkingLevel = 'low',
   whisperEnabled = false,
+  persona = '',
+  targetScript = '',
+  thermometerLevel = 3,
   refreshInteractionId = '',
   fetchImpl = fetch,
 }) {
   const existingId = String(refreshInteractionId || '').trim();
+  const safeMode = mode === 'rehearse' ? 'rehearse' : 'listen';
+  const safePersona = resolveRehearsePersona(persona, contextPreset);
   const interactionId = existingId
     ? existingId
     : (
         await createLiveInteraction({
           apiKey,
+          mode: safeMode,
           contextPreset,
           thinkingLevel,
           whisperEnabled,
+          persona: safePersona,
+          targetScript,
+          thermometerLevel,
           fetchImpl,
         })
       ).interactionId;
@@ -148,8 +175,10 @@ export async function provisionLiveSession({
     expiresAt,
     webrtcUrl: `${GEMINI_API_BASE}/interactions/${encodeURIComponent(interactionId)}:webrtc`,
     model: MODELS.LIVE,
+    mode: safeMode,
+    persona: safeMode === 'rehearse' ? safePersona : undefined,
     contextPreset,
     thinkingLevel: thinkingLevel === 'medium' ? 'medium' : 'low',
-    whisperEnabled: Boolean(whisperEnabled),
+    whisperEnabled: safeMode === 'rehearse' ? true : Boolean(whisperEnabled),
   };
 }

@@ -13,23 +13,11 @@ const PRESETS = [
 const MODES = [
   { id: 'decode', label: 'Decode', iconName: 'decode' },
   { id: 'live', label: 'Live', iconName: 'live' },
-  { id: 'express', label: 'Express', badge: 'P3', iconName: 'express' },
+  { id: 'express', label: 'Express', iconName: 'express' },
   { id: 'saved', label: 'Saved', badge: 'P4', iconName: 'saved' },
 ];
 
 const PHASE_COPY = {
-  express: {
-    phase: 'Coming in Phase 3',
-    title: 'Express & Live Rehearse',
-    summary:
-      'Turn raw literal thoughts or sensory overwhelm into clear, authentic phrasings with an Attwood Emotional Thermometer — then practice tricky talks out loud in live voice role-play.',
-    bullets: [
-      '3 authentic phrasings (Warm, Direct Boundary, Buy Time) + how each lands',
-      'Emotional Thermometer (1–5) & Double Empathy bridge scripts',
-      'Interactive voice rehearsal with calm, concrete feedback',
-    ],
-    iconName: 'express',
-  },
   saved: {
     phase: 'Coming in Phase 4',
     title: 'Saved Social Autopsy & Personal Phrasebook',
