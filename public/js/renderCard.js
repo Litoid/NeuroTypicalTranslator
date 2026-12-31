@@ -130,7 +130,7 @@ export function renderTranslationCard(card, { lensOpen, copiedId }) {
         <h2 class="tcard-headline">${esc(card.summaryHeadline)}</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <span class="meta-pill ${isPreview ? 'preview' : ''}">
-            ${isPreview ? 'Preview Sample' : 'Live Decode'}
+            ${isPreview ? 'Preview Sample' : card.source === 'gemini_live' ? 'Gemini Live' : 'Live Decode'}
           </span>
           ${latencyBadge}
         </div>

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { MODELS, resolveApiKey, resolveThinkingLevel } from './config/models.js';
 import { DEMO_SCENARIOS } from './data/demoScenarios.js';
 import { handleDecodeRequest } from './routes/decode.js';
+import { handleLiveSessionRequest } from './routes/live.js';
 import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,7 +25,7 @@ export function createRequestHandler(options = {}) {
       return sendJson(res, 200, {
         ok: true,
         service: 'neurotypical-translator',
-        phase: 1,
+        phase: 2,
         models: {
           decode: MODELS.DECODE,
           live: MODELS.LIVE,
@@ -42,6 +43,10 @@ export function createRequestHandler(options = {}) {
 
     if (method === 'POST' && pathname === '/api/decode') {
       return handleDecodeRequest(req, res, options);
+    }
+
+    if (method === 'POST' && pathname === '/api/live/session') {
+      return handleLiveSessionRequest(req, res, options);
     }
 
     if (pathname.startsWith('/api/')) {

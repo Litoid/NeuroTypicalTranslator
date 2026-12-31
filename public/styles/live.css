@@ -1,0 +1,248 @@
+/* made by alienGraphs | Live Listen mode styling, consent banner, camera cues, and Calm overrides */
+
+/* ===== CONSENT & PRIVACY BANNERS ===== */
+.live-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.live-privacy-note code {
+  font-size: 0.82rem;
+  background: var(--bg-subtle);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.live-consent-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-danger-soft);
+  border: 1.5px solid #c94c4c;
+  color: var(--text-primary);
+}
+
+.live-rec-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d93838;
+  flex-shrink: 0;
+  animation: livePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+}
+
+:root[data-calm='true'] .live-rec-dot {
+  animation: none !important;
+}
+
+.live-consent-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.86rem;
+}
+
+.live-consent-copy strong {
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  color: #b42318;
+}
+
+:root[data-theme='dark'] .live-consent-copy strong {
+  color: #ff9a9a;
+}
+
+/* ===== LIVE CONTROL DECK ===== */
+.live-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.live-status-pill.active {
+  background: var(--bg-accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.live-status-text {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.live-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.live-main-btn {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  width: 100%;
+  font-size: 0.98rem;
+}
+
+.live-main-btn.danger {
+  background: #b42318;
+  color: #ffffff;
+}
+
+.live-main-btn.danger:hover:not(:disabled) {
+  background: #961c13;
+}
+
+.live-action-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 0.86rem;
+}
+
+.live-whisper-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-warn-soft);
+  color: var(--conf-possible);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
+/* ===== CAMERA PREVIEW ===== */
+.live-camera-box {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0d1519;
+  max-width: 320px;
+}
+
+.live-camera-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.live-camera-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(13, 21, 25, 0.88);
+  color: #eef4f6;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* ===== LIVE TRANSCRIPT STRIP ===== */
+.live-transcript-strip {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-quote);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.live-transcript-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.live-transcript-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.live-transcript-line {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.live-transcript-line.interim {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ===== LIVE CARD HISTORY ===== */
+.live-history-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.live-history-row::-webkit-scrollbar {
+  display: none;
+}
+
+.live-history-pill {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.live-history-pill.active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  border-color: var(--accent);
+}
+
+/* ===== DESKTOP LAYOUT ===== */
+@media (min-width: 900px) {
+  .live-controls-grid {
+    grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+  }
+
+  .live-main-btn {
+    grid-column: auto;
+  }
+}

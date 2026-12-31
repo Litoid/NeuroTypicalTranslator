@@ -48,6 +48,21 @@ export async function decodeInput(payload) {
   return body;
 }
 
+export async function createLiveSession(payload = {}) {
+  const res = await fetch('/api/live/session', {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(body.error || 'Could not start Live Listen session.');
+    err.code = body.code;
+    throw err;
+  }
+  return body;
+}
+
 // ===== FILE ENCODING =====
 export function readFileAsAttachedMedia(file) {
   return new Promise((resolve, reject) => {
