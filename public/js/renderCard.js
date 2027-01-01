@@ -1,4 +1,4 @@
-// made by alienGraphs | Dr. Tony Attwood-grounded Translation Card HTML renderer
+// made by alienGraphs | 3-tab Translation Card renderer (Meaning, Reply & Ask, Psychology Tips)
 
 import { esc, icon } from './icons.js';
 
@@ -9,16 +9,14 @@ function confidenceLabel(level) {
   return 'Possible';
 }
 
-// ===== CARD RENDERER =====
-export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {} }) {
-  if (!card) return '';
+const CARD_TABS = [
+  { id: 'meaning', label: 'Meaning', iconName: 'sparkles' },
+  { id: 'reply', label: 'Reply & Ask', iconName: 'reply' },
+  { id: 'psych', label: 'Psychology Tips', iconName: 'lightbulb' },
+];
 
-  const isPreview = card.source === 'sample_preview';
-  const cardSaved = Boolean(savedKeys[`card-${card.literalWords}`]);
-  const latencyBadge = card.latencyMs
-    ? `<span class="meta-pill">${(card.latencyMs / 1000).toFixed(1)}s</span>`
-    : '';
-
+// ===== TAB 1: MEANING =====
+function renderMeaningTab(card) {
   const toneChips = (card.toneMarkers || [])
     .map(
       (m) => `
@@ -42,7 +40,7 @@ export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {}
   const cuesSection =
     toneChips || visualChips
       ? `
-      <div>
+      <div class="card-block">
         <p class="section-kicker">${icon('activity', 13)}<span>Observable Delivery Cues</span></p>
         <div class="chip-row">${toneChips}${visualChips}</div>
       </div>`
@@ -66,6 +64,20 @@ export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {}
     )
     .join('');
 
+  return `
+    <div class="literal-box">
+      <p class="section-kicker">${icon('quote', 13)}<span>Literal Words</span></p>
+      <p class="literal-quote">“${esc(card.literalWords)}”</p>
+    </div>
+    ${cuesSection}
+    <div class="block-meaning">
+      <p class="section-kicker">${icon('sparkles', 13)}<span>Most Likely Meanings (Not Mind-Reading)</span></p>
+      <div class="stack-list">${possibilitiesHtml}</div>
+    </div>`;
+}
+
+// ===== TAB 2: REPLY & ASK =====
+function renderReplyTab(card, { copiedId, savedKeys }) {
   const clarifyHtml = (card.clarifyingQuestions || [])
     .map((item, idx) => {
       const cid = `q-${idx}`;
@@ -83,7 +95,7 @@ export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {}
             style="min-width:38px;min-height:38px;padding:0"
             data-save-clarify-idx="${idx}"
             aria-label="Save clarifying question"
-            title="${qSaved ? 'Saved to library' : 'Save question to phrasebook'}"
+            title="${qSaved ? 'Saved to phrasebook' : 'Save question to phrasebook'}"
           >
             ${icon(qSaved ? 'check' : 'bookmark', 15)}
           </button>
@@ -128,15 +140,81 @@ export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {}
     })
     .join('');
 
+  return `
+    <div class="block-clarify">
+      <p class="section-kicker">${icon('help', 13)}<span>Safe Clarifying Questions to Ask</span></p>
+      <div class="stack-list">${clarifyHtml}</div>
+    </div>
+    <div class="block-reply">
+      <p class="section-kicker">${icon('reply', 13)}<span>How to Reply &amp; What Each Option Signals</span></p>
+      <div class="reply-grid">${repliesHtml}</div>
+    </div>`;
+}
+
+// ===== TAB 3: PSYCHOLOGY TIPS =====
+function renderPsychologyTab(card) {
   const lens = card.attwoodLens || {};
-  const lensDrawer = lensOpen
-    ? `
-      <div class="attwood-body">
-        <p><strong>Pragmatic pattern:</strong> ${esc(lens.pragmaticBreakdown)}</p>
-        <p><strong>Double Empathy bridge:</strong> ${esc(lens.doubleEmpathyNote)}</p>
-        <p><strong>Energy tip:</strong> ${esc(lens.energyTip)}</p>
-      </div>`
+  return `
+    <div class="block-psych">
+      <div class="psych-pattern-head">
+        ${icon('brain', 18)}
+        <div>
+          <p class="section-kicker" style="margin-bottom:2px"><span>Psychology-Based Insight</span></p>
+          <h3 class="psych-pattern-title">${esc(lens.patternName || 'Social Communication Pattern')}</h3>
+        </div>
+      </div>
+
+      <div class="psych-card">
+        <p class="psych-card-label">Why people behave this way</p>
+        <p class="psych-card-body">${esc(lens.pragmaticBreakdown || 'People often soften direct requests or feelings with indirect phrasing to avoid sounding harsh or causing friction.')}</p>
+      </div>
+
+      <div class="psych-card">
+        <p class="psych-card-label">Two-way perspective bridge</p>
+        <p class="psych-card-body">${esc(lens.doubleEmpathyNote || 'Direct communication and indirect social cushioning are two different styles — neither is wrong, and a quick clarifying question bridges both.')}</p>
+      </div>
+
+      <div class="psych-card">
+        <p class="psych-card-label">Energy &amp; nervous-system tip</p>
+        <p class="psych-card-body">${esc(lens.energyTip || 'Ask one short clarifying question early instead of spending hours replaying the conversation mentally.')}</p>
+      </div>
+    </div>`;
+}
+
+// ===== CARD RENDERER =====
+export function renderTranslationCard(
+  card,
+  { activeTab = 'meaning', copiedId, savedKeys = {} } = {},
+) {
+  if (!card) return '';
+
+  const safeTab = CARD_TABS.some((t) => t.id === activeTab) ? activeTab : 'meaning';
+  const isPreview = card.source === 'sample_preview';
+  const cardSaved = Boolean(savedKeys[`card-${card.literalWords}`]);
+  const latencyBadge = card.latencyMs
+    ? `<span class="meta-pill">${(card.latencyMs / 1000).toFixed(1)}s</span>`
     : '';
+
+  const tabsHtml = CARD_TABS.map(
+    (tab) => `
+      <button
+        type="button"
+        role="tab"
+        class="card-tab-btn tactile ${safeTab === tab.id ? 'active' : ''}"
+        data-card-tab="${tab.id}"
+        aria-selected="${safeTab === tab.id ? 'true' : 'false'}"
+      >
+        ${icon(tab.iconName, 15)}
+        <span>${tab.label}</span>
+      </button>`,
+  ).join('');
+
+  const tabBody =
+    safeTab === 'reply'
+      ? renderReplyTab(card, { copiedId, savedKeys })
+      : safeTab === 'psych'
+        ? renderPsychologyTab(card)
+        : renderMeaningTab(card);
 
   return `
     <article class="tcard" aria-label="Decoded translation card">
@@ -144,7 +222,7 @@ export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {}
         <h2 class="tcard-headline">${esc(card.summaryHeadline)}</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <span class="meta-pill ${isPreview ? 'preview' : ''}">
-            ${isPreview ? 'Preview Sample' : card.source === 'gemini_live' ? 'Gemini Live' : 'Live Decode'}
+            ${isPreview ? 'Preview Sample' : card.source === 'gemini_live' ? 'Gemini Live' : 'Decoded'}
           </span>
           ${latencyBadge}
           <button
@@ -161,42 +239,12 @@ export function renderTranslationCard(card, { lensOpen, copiedId, savedKeys = {}
         </div>
       </div>
 
-      <div class="literal-box">
-        <p class="section-kicker">${icon('quote', 13)}<span>Literal Words</span></p>
-        <p class="literal-quote">“${esc(card.literalWords)}”</p>
+      <div class="card-tabs" role="tablist" aria-label="Translation sections">
+        ${tabsHtml}
       </div>
 
-      ${cuesSection}
-
-      <div>
-        <p class="section-kicker"><span>Possible Meanings (Not Mind-Reading)</span></p>
-        <div class="stack-list">${possibilitiesHtml}</div>
-      </div>
-
-      <div>
-        <p class="section-kicker">${icon('help', 13)}<span>Safe Clarifying Questions</span></p>
-        <div class="stack-list">${clarifyHtml}</div>
-      </div>
-
-      <div>
-        <p class="section-kicker">${icon('reply', 13)}<span>Response Options &amp; What Each Signals</span></p>
-        <div class="reply-grid">${repliesHtml}</div>
-      </div>
-
-      <div>
-        <button
-          type="button"
-          class="attwood-toggle tactile"
-          data-action="toggle-lens"
-          aria-expanded="${lensOpen ? 'true' : 'false'}"
-        >
-          <span style="display:inline-flex;align-items:center;gap:8px">
-            ${icon('brain', 17)}
-            <span>Attwood Lens: ${esc(lens.patternName || 'Pragmatic Pattern')}</span>
-          </span>
-          ${icon(lensOpen ? 'chevUp' : 'chevDown', 18)}
-        </button>
-        ${lensDrawer}
+      <div class="card-tab-panel" role="tabpanel">
+        ${tabBody}
       </div>
 
       <p class="humility-note">

@@ -64,12 +64,12 @@ test('GET /manifest.json and /icon.svg serve valid PWA install assets', async ()
   });
 });
 
-test('GET /api/demos returns 4 public scenarios without leaking sampleCard', async () => {
+test('GET /api/demos returns 3 public scenarios without leaking sampleCard', async () => {
   await withServer(async (baseUrl) => {
     const res = await fetch(`${baseUrl}/api/demos`);
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.equal(data.demos.length, 4);
+    assert.equal(data.demos.length, 3);
     assert.equal('sampleCard' in data.demos[0], false);
   });
 });

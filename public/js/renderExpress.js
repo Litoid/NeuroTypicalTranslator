@@ -77,7 +77,7 @@ function renderThermometerSelector(level) {
   ).join('');
 
   return `
-    <div class="therm-box" role="group" aria-label="Attwood Emotional Thermometer 1 to 5">
+    <div class="therm-box" role="group" aria-label="Emotional Thermometer 1 to 5">
       <div class="therm-head">
         <span class="section-kicker" style="margin:0">${icon('thermometer', 14)}Emotional Thermometer (1–5)</span>
         <span class="therm-badge level-${activeStep.level}">${activeStep.level}/5 · ${esc(activeStep.label)}</span>

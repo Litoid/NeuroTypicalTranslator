@@ -1,4 +1,4 @@
-// made by alienGraphs | TopBar, ModeDock, DemoStrip, Composer, SettingsModal, and Phase view renderers
+// made by alienGraphs | TopBar, ModeDock, TrainingDrawer, Natural Composer, and SettingsModal renderers
 
 import { esc, icon } from './icons.js';
 
@@ -39,6 +39,8 @@ export function renderTopBar(state) {
       </button>`,
   ).join('');
 
+  const soundOn = !state.soundMuted;
+
   return `
     <header class="top-bar">
       <div class="top-bar-row">
@@ -51,21 +53,21 @@ export function renderTopBar(state) {
             type="button"
             class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}"
             data-action="toggle-depth"
-            aria-label="Switch reasoning depth"
-            title="Switch reasoning depth (Fast Low vs Deep Medium)"
+            aria-label="Reasoning depth: ${state.thinkingDepth === 'medium' ? 'Deep' : 'Fast'}"
+            title="Switch reasoning depth (Fast vs Deep)"
           >
             ${icon('sparkles', 16)}
             <span>${state.thinkingDepth === 'medium' ? 'Deep' : 'Fast'}</span>
           </button>
           <button
             type="button"
-            class="icon-btn tactile ${state.calmMode ? 'active' : ''}"
-            data-action="toggle-calm"
-            aria-pressed="${state.calmMode ? 'true' : 'false'}"
-            aria-label="Toggle Calm Low-Stim Mode"
-            title="Calm / Low-Stim Mode"
+            class="icon-btn tactile ${soundOn ? 'active' : ''}"
+            data-action="toggle-sound"
+            aria-pressed="${soundOn ? 'true' : 'false'}"
+            aria-label="${soundOn ? 'Sound On — tap to mute' : 'Muted — tap to turn sound on'}"
+            title="${soundOn ? 'Sound On (tap to mute)' : 'Muted (tap to enable sound)'}"
           >
-            ${icon('calm', 17)}
+            ${icon(soundOn ? 'volume' : 'volumeOff', 17)}
           </button>
           <button
             type="button"
@@ -94,44 +96,48 @@ export function renderModeDock(activeMode) {
       >
         ${icon(m.iconName, 20)}
         <span>${m.label}</span>
-        ${m.badge ? `<span class="dock-badge">${m.badge}</span>` : ''}
       </button>`,
   ).join('');
   return `<nav class="mode-dock" aria-label="Translator modes">${buttons}</nav>`;
 }
 
-// ===== DEMO STRIP =====
-export function renderDemoStrip(state) {
-  if (!state.demos.length) return '';
-  const items = state.demos
+// ===== TRAINING SCENARIOS DRAWER (3 CARDS + AI RANDOMIZE) =====
+export function renderTrainingDrawer(state) {
+  if (!state.trainingOpen) return '';
+  const visibleDemos = state.demos.slice(0, 3);
+  const items = visibleDemos
     .map((demo) => {
       const playing = state.playingDemoId === demo.id;
+      const loadingAudio = state.loadingAudioId === demo.id;
       const selected = state.selectedDemoId === demo.id;
       return `
         <div class="demo-item ${selected ? 'selected' : ''}">
           <div class="demo-copy">
             <p class="demo-title">${esc(demo.title)}</p>
             <p class="demo-sub">${esc(demo.subtitle)}</p>
+            <p class="demo-quote">“${esc(demo.quote)}”</p>
           </div>
           <div class="demo-controls">
             <button
               type="button"
               class="icon-btn tactile ${playing ? 'active' : ''}"
               data-play-demo="${esc(demo.id)}"
-              aria-label="${playing ? 'Stop' : 'Play'} ${esc(demo.title)}"
-              title="${playing ? 'Stop voice preview' : 'Hear spoken delivery'}"
+              ${loadingAudio ? 'disabled' : ''}
+              aria-label="${playing ? 'Stop voice preview' : `Hear ${esc(demo.title)}`}"
+              title="${playing ? 'Stop voice preview' : 'Hear realistic emotional delivery'}"
             >
-              ${icon(playing ? 'stop' : 'play', 15)}
+              ${loadingAudio ? icon('loader', 15, 'spin') : icon(playing ? 'stop' : 'play', 15)}
             </button>
             <button
               type="button"
-              class="icon-btn tactile"
+              class="primary-btn tactile demo-use-btn"
               data-decode-demo="${esc(demo.id)}"
               ${state.busy ? 'disabled' : ''}
-              aria-label="Decode ${esc(demo.title)}"
-              title="Decode this scenario"
+              aria-label="Practice and decode ${esc(demo.title)}"
+              title="Fill scene and decode"
             >
-              ${icon('sparkles', 15)}
+              ${icon('sparkles', 14)}
+              <span>Try</span>
             </button>
           </div>
         </div>`;
@@ -139,16 +145,28 @@ export function renderDemoStrip(state) {
     .join('');
 
   return `
-    <section class="panel" aria-label="Quick demo scenarios">
-      <div class="panel-header">
-        <h2 class="panel-title">${icon('headphones', 17)}<span>Try a Real-Life Moment</span></h2>
-        <span class="meta-pill">1-Tap Audio + Decode</span>
+    <section class="training-drawer" aria-label="Practice scenarios drawer">
+      <div class="training-drawer-head">
+        <div class="training-head-copy">
+          <h3 class="panel-title">${icon('bookOpen', 16)}<span>Practice Scenarios</span></h3>
+          <p class="training-hint">Hear realistic tone &amp; practice reading everyday social cues.</p>
+        </div>
+        <button
+          type="button"
+          class="icon-btn tactile ${state.generatingScenarios ? 'active' : ''}"
+          data-action="generate-scenarios"
+          ${state.generatingScenarios ? 'disabled' : ''}
+          aria-label="Generate 3 new AI practice situations"
+        >
+          ${state.generatingScenarios ? icon('loader', 15, 'spin') : icon('shuffle', 15)}
+          <span>${state.generatingScenarios ? 'Rolling...' : 'New 3'}</span>
+        </button>
       </div>
-      <div class="demo-grid">${items}</div>
+      <div class="demo-grid">${items || '<p class="training-hint">Loading scenarios...</p>'}</div>
     </section>`;
 }
 
-// ===== DECODE COMPOSER =====
+// ===== NATURAL SCENE COMPOSER =====
 export function renderDecodeComposer(state) {
   const canDecode =
     !state.busy && !state.recording && (state.text.trim().length > 0 || state.media !== null);
@@ -171,21 +189,27 @@ export function renderDecodeComposer(state) {
     : '';
 
   return `
-    <section class="panel" aria-label="Decode a message or clip">
+    <section class="panel composer-panel" aria-label="Describe what happened">
+      <div class="composer-top-row">
+        <label for="decode-text" class="composer-label">What happened?</label>
+        <button
+          type="button"
+          class="icon-btn tactile training-toggle-btn ${state.trainingOpen ? 'active' : ''}"
+          data-action="toggle-training"
+          aria-expanded="${state.trainingOpen ? 'true' : 'false'}"
+        >
+          ${icon('shuffle', 15)}
+          <span>Practice</span>
+          ${icon(state.trainingOpen ? 'chevUp' : 'chevDown', 15)}
+        </button>
+      </div>
+      ${renderTrainingDrawer(state)}
       <textarea
         id="decode-text"
         class="composer-textarea"
-        placeholder="Paste what someone said or texted, or tap the mic / clip icon to replay audio, video, or a screenshot..."
-        aria-label="Message or quote to decode"
+        placeholder="Tell me naturally what happened — e.g., &ldquo;Yesterday after our meeting my manager glanced at their watch and said: interesting approach, let's circle back.&rdquo; Or attach audio, video, or a screenshot..."
+        aria-label="Describe the conversation or paste what was said"
       >${esc(state.text)}</textarea>
-      <input
-        id="decode-note"
-        class="composer-note"
-        type="text"
-        value="${esc(state.userNote)}"
-        placeholder="Optional context (e.g., said after PR review)"
-        aria-label="Optional context note"
-      />
       ${mediaPill}
       <div class="composer-actions">
         <div class="media-toolbar">
@@ -193,6 +217,7 @@ export function renderDecodeComposer(state) {
             type="button"
             class="icon-btn tactile ${state.recording ? 'active' : ''}"
             data-action="toggle-record"
+            aria-pressed="${state.recording ? 'true' : 'false'}"
             aria-label="${state.recording ? 'Stop voice note recording' : 'Record voice note'}"
           >
             ${icon(state.recording ? 'stop' : 'mic', 17)}
@@ -239,17 +264,27 @@ export function renderSettingsModal(state) {
             <div class="setting-label">Calm / Low-Stim Mode</div>
             <div class="setting-hint">Removes motion and shadows for quiet focus.</div>
           </div>
-          <button type="button" class="icon-btn tactile ${state.calmMode ? 'active' : ''}" data-action="toggle-calm">
+          <button
+            type="button"
+            class="icon-btn tactile ${state.calmMode ? 'active' : ''}"
+            data-action="toggle-calm"
+            aria-pressed="${state.calmMode ? 'true' : 'false'}"
+          >
             ${icon('calm', 16)}<span>${state.calmMode ? 'On' : 'Off'}</span>
           </button>
         </div>
         <div class="setting-row">
           <div>
             <div class="setting-label">Appearance</div>
-            <div class="setting-hint">High-legibility light or dark palette.</div>
+            <div class="setting-hint">Shows active theme — tap to switch.</div>
           </div>
-          <button type="button" class="icon-btn tactile" data-action="toggle-dark">
-            ${icon(state.darkMode ? 'sun' : 'moon', 16)}<span>${state.darkMode ? 'Light' : 'Dark'}</span>
+          <button
+            type="button"
+            class="icon-btn tactile active"
+            data-action="toggle-dark"
+            aria-label="Current theme is ${state.darkMode ? 'Dark' : 'Light'}, tap to switch"
+          >
+            ${icon(state.darkMode ? 'moon' : 'sun', 16)}<span>${state.darkMode ? 'Dark' : 'Light'}</span>
           </button>
         </div>
         <div class="setting-row">
@@ -258,8 +293,8 @@ export function renderSettingsModal(state) {
             <div class="setting-hint">Fast (Low) for instant cards; Deep (Medium) for layered sarcasm.</div>
           </div>
           <div style="display:flex;gap:6px">
-            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'low' ? 'active' : ''}" data-depth="low">Low</button>
-            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}" data-depth="medium">Med</button>
+            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'low' ? 'active' : ''}" data-depth="low">Fast</button>
+            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}" data-depth="medium">Deep</button>
           </div>
         </div>
         <div class="status-banner info" style="align-items:center">

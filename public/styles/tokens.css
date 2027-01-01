@@ -5,9 +5,16 @@
   --bg-page: #f5f7f6;
   --bg-surface: #ffffff;
   --bg-subtle: #edf2f1;
-  --bg-quote: #eef5f6;
-  --bg-accent-soft: #e0f1f4;
-  --bg-clarify: #f3f7ee;
+  --bg-quote: #e6f2f5;
+  --bg-accent-soft: #dff0f4;
+  --bg-meaning: #eef6fa;
+  --border-meaning: #bddae6;
+  --bg-clarify: #e9f6ee;
+  --border-clarify: #b4dec4;
+  --bg-reply: #fdf6e8;
+  --border-reply: #ebd2a4;
+  --bg-psych: #f1eefb;
+  --border-psych: #cfc4ef;
   --bg-warn-soft: #fdf4e7;
   --bg-danger-soft: #fdeeee;
 
@@ -22,7 +29,7 @@
   --border-strong: #b4c7cb;
 
   --conf-likely: #1b6b52;
-  --conf-likely-bg: #e5f4ee;
+  --conf-likely-bg: #dff2ea;
   --conf-possible: #9a5b08;
   --conf-possible-bg: #fdf2df;
   --conf-less: #52646d;
@@ -42,9 +49,16 @@
   --bg-page: #0d1519;
   --bg-surface: #142026;
   --bg-subtle: #1c2c34;
-  --bg-quote: #152a32;
+  --bg-quote: #132d38;
   --bg-accent-soft: #14343f;
-  --bg-clarify: #192b22;
+  --bg-meaning: #142a35;
+  --border-meaning: #275063;
+  --bg-clarify: #142c22;
+  --border-clarify: #295a45;
+  --bg-reply: #2c2415;
+  --border-reply: #5d4a26;
+  --bg-psych: #221d36;
+  --border-psych: #473d70;
   --bg-warn-soft: #2e2414;
   --bg-danger-soft: #311a1b;
 

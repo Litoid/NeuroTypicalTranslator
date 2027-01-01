@@ -85,6 +85,34 @@ export async function createLiveSession(payload = {}) {
   return body;
 }
 
+export async function generateScenarios({ contextPreset, thinkingLevel } = {}) {
+  const res = await fetch('/api/scenarios/generate', {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify({ contextPreset, thinkingLevel }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.error || 'Could not generate new practice scenarios.');
+  }
+  return body;
+}
+
+export async function synthesizeSpeech(payload, signal) {
+  const res = await fetch('/api/tts', {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify(payload),
+    signal,
+  });
+  if (!res.ok) {
+    const err = new Error('Neural TTS unavailable.');
+    err.status = res.status;
+    throw err;
+  }
+  return res.blob();
+}
+
 // ===== FILE ENCODING =====
 export function readFileAsAttachedMedia(file) {
   return new Promise((resolve, reject) => {

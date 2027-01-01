@@ -10,6 +10,8 @@ import { EXPRESS_DEMOS } from './data/expressDemos.js';
 import { handleDecodeRequest } from './routes/decode.js';
 import { handleExpressRequest } from './routes/express.js';
 import { handleLiveSessionRequest } from './routes/live.js';
+import { handleGenerateScenariosRequest } from './routes/scenarios.js';
+import { handleTtsRequest } from './routes/tts.js';
 import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -50,11 +52,12 @@ export function createRequestHandler(options = {}) {
       return sendJson(res, 200, {
         ok: true,
         service: 'neurotypical-translator',
-        phase: 4,
+        phase: 5,
         models: {
           decode: MODELS.DECODE,
           express: MODELS.EXPRESS,
           live: MODELS.LIVE,
+          tts: MODELS.TTS,
         },
         defaultThinkingLevel: resolveThinkingLevel(),
         apiKeyConfigured: source !== 'none',
@@ -72,7 +75,10 @@ export function createRequestHandler(options = {}) {
     }
 
     if (method === 'GET' && pathname === '/api/demos') {
-      const publicDemos = DEMO_SCENARIOS.map(({ sampleCard: _sample, ...rest }) => rest);
+      const publicDemos = DEMO_SCENARIOS.slice(0, 3).map(({ sampleCard: _sample, ...rest }) => ({
+        ...rest,
+        sceneNarrative: `${rest.speakerRole} said: "${rest.quote}" (${rest.deliveryNote})`,
+      }));
       return sendJson(res, 200, { demos: publicDemos });
     }
 
@@ -91,6 +97,14 @@ export function createRequestHandler(options = {}) {
 
     if (method === 'POST' && pathname === '/api/live/session') {
       return handleLiveSessionRequest(req, res, options);
+    }
+
+    if (method === 'POST' && pathname === '/api/tts') {
+      return handleTtsRequest(req, res, options);
+    }
+
+    if (method === 'POST' && pathname === '/api/scenarios/generate') {
+      return handleGenerateScenariosRequest(req, res, options);
     }
 
     if (pathname.startsWith('/api/')) {

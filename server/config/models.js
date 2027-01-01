@@ -5,6 +5,7 @@ export const MODELS = Object.freeze({
   DECODE: 'gemini-helium',
   EXPRESS: 'gemini-helium',
   LIVE: 'gemini-live-1',
+  TTS: 'gemini-2.5-flash-preview-tts',
 });
 
 export const VALID_THINKING_LEVELS = new Set(['low', 'medium']);
