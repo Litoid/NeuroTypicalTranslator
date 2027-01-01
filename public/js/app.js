@@ -1,11 +1,14 @@
 // made by alienGraphs | Client-side state store and event coordinator for NeuroTypicalTranslator
 
 import {
+  clearSessionApiKey,
   fetchDemos,
   fetchExpressDemos,
   fetchHealth,
   getSessionApiKey,
+  isApiKeyRemembered,
   readFileAsAttachedMedia,
+  setApiKeyRemembered,
   setSessionApiKey,
 } from './api.js';
 import { createDecodeController } from './decodeController.js';
@@ -36,7 +39,9 @@ const state = {
   trainingOpen: false,
   generatingScenarios: false,
   serverKeyActive: false,
-  byokDraft: '',
+  byokDraft: getSessionApiKey(),
+  byokRemember: isApiKeyRemembered(),
+  hasLocalKey: Boolean(getSessionApiKey()),
   demos: [],
   selectedDemoId: null,
   playingDemoId: null,
@@ -266,8 +271,27 @@ root.addEventListener('click', async (event) => {
       render();
       break;
     case 'save-byok':
-      setSessionApiKey(state.byokDraft);
+      setSessionApiKey(state.byokDraft, { remember: state.byokRemember });
+      state.hasLocalKey = Boolean(getSessionApiKey());
       state.settingsOpen = false;
+      state.notice = state.hasLocalKey
+        ? state.byokRemember
+          ? 'API key saved locally on this device (never uploaded to cloud).'
+          : 'API key applied for this session only.'
+        : 'Personal API key cleared.';
+      render();
+      fetchHealth().then((h) => { state.serverKeyActive = Boolean(h.apiKeyConfigured); render(); }).catch(() => {});
+      break;
+    case 'toggle-byok-remember':
+      state.byokRemember = !state.byokRemember;
+      setApiKeyRemembered(state.byokRemember);
+      render();
+      break;
+    case 'clear-byok':
+      clearSessionApiKey();
+      state.byokDraft = '';
+      state.hasLocalKey = false;
+      state.notice = 'Personal API key removed from this device.';
       render();
       fetchHealth().then((h) => { state.serverKeyActive = Boolean(h.apiKeyConfigured); render(); }).catch(() => {});
       break;

@@ -302,15 +302,39 @@ export function renderSettingsModal(state) {
           <span><strong>Zero raw media stored.</strong> Voice notes and clips are decoded in transit and discarded immediately.</span>
         </div>
         <div>
-          <label for="byok-input" class="setting-label" style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-            ${icon('key', 15)}<span>Optional Personal API Key (Session Only)</span>
-          </label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+            <label for="byok-input" class="setting-label" style="display:flex;align-items:center;gap:6px">
+              ${icon('key', 15)}<span>Personal Gemini API Key</span>
+            </label>
+            ${
+              state.hasLocalKey
+                ? `<span class="meta-pill">${state.byokRemember ? 'Saved on device' : 'Session only'}</span>`
+                : ''
+            }
+          </div>
           <div class="setting-hint" style="margin-bottom:8px">
-            ${state.serverKeyActive ? 'A server key is active. Override only if testing with your own key.' : 'No server key detected yet. Paste a key here (kept only in browser RAM) to decode custom clips.'}
+            Kept strictly on this device (browser local storage) — never uploaded to cloud/Firestore or exposed publicly.
           </div>
           <div style="display:flex;gap:8px">
             <input id="byok-input" type="password" class="composer-note" style="margin-top:0;flex:1" placeholder="AIza..." value="${esc(state.byokDraft)}" />
-            <button type="button" class="primary-btn tactile" data-action="save-byok">Apply</button>
+            <button type="button" class="primary-btn tactile" data-action="save-byok">Save</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+            <button
+              type="button"
+              class="icon-btn tactile ${state.byokRemember ? 'active' : ''}"
+              style="min-height:36px;font-size:0.8rem"
+              data-action="toggle-byok-remember"
+              aria-pressed="${state.byokRemember ? 'true' : 'false'}"
+            >
+              ${icon(state.byokRemember ? 'check' : 'shield', 14)}
+              <span>${state.byokRemember ? 'Remember on reload: On' : 'Remember on reload: Off'}</span>
+            </button>
+            ${
+              state.hasLocalKey
+                ? `<button type="button" class="icon-btn tactile" style="min-height:36px;font-size:0.8rem" data-action="clear-byok">${icon('trash', 14)}<span>Clear</span></button>`
+                : ''
+            }
           </div>
         </div>
       </div>

@@ -1,14 +1,81 @@
 // made by alienGraphs | Browser API client, session-only BYOK store, and media encoder
 
-// ===== SESSION-ONLY BYOK STORE =====
-let sessionApiKey = '';
+// ===== DEVICE-LOCAL BYOK STORE (NEVER SYNCED TO CLOUD/FIRESTORE) =====
+const BYOK_STORAGE_KEY = 'nt_translator_byok_key';
+const BYOK_REMEMBER_KEY = 'nt_translator_byok_remember';
+
+function readStoredByok() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return '';
+    return String(window.localStorage.getItem(BYOK_STORAGE_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function readRememberPref() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return true;
+    const raw = window.localStorage.getItem(BYOK_REMEMBER_KEY);
+    return raw === null ? true : raw === 'true';
+  } catch {
+    return true;
+  }
+}
+
+let sessionApiKey = readStoredByok();
+let rememberOnDevice = readRememberPref();
 
 export function getSessionApiKey() {
   return sessionApiKey;
 }
 
-export function setSessionApiKey(nextKey) {
+export function isApiKeyRemembered() {
+  return rememberOnDevice;
+}
+
+export function setApiKeyRemembered(remember) {
+  rememberOnDevice = Boolean(remember);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(BYOK_REMEMBER_KEY, rememberOnDevice ? 'true' : 'false');
+      if (rememberOnDevice && sessionApiKey) {
+        window.localStorage.setItem(BYOK_STORAGE_KEY, sessionApiKey);
+      } else if (!rememberOnDevice) {
+        window.localStorage.removeItem(BYOK_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
+export function setSessionApiKey(nextKey, { remember = rememberOnDevice } = {}) {
   sessionApiKey = String(nextKey || '').trim();
+  rememberOnDevice = Boolean(remember);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(BYOK_REMEMBER_KEY, rememberOnDevice ? 'true' : 'false');
+      if (rememberOnDevice && sessionApiKey) {
+        window.localStorage.setItem(BYOK_STORAGE_KEY, sessionApiKey);
+      } else {
+        window.localStorage.removeItem(BYOK_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
+export function clearSessionApiKey() {
+  sessionApiKey = '';
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(BYOK_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
 }
 
 function buildHeaders() {
