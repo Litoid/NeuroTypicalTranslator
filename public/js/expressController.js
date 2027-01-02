@@ -170,18 +170,15 @@ export function createExpressController({ state, render }) {
       });
 
       rehearseSession = session;
-      await session.start();
-
       const opener = state.express.card?.rehearsalPrompt;
-      if (opener) {
-        session.sendTextPrompt(
-          `Start the role-play now by speaking this opening line aloud in character: "${opener}"`,
-        );
-      } else {
-        session.sendTextPrompt(
-          'Start the role-play now with one short, natural in-character opening sentence.',
-        );
-      }
+      const openerPrompt = opener
+        ? `Start the role-play now by speaking this opening line aloud in character: "${opener}"`
+        : 'Start the role-play now with one short, natural in-character opening sentence.';
+      session.sendTextPrompt(openerPrompt);
+      await session.start();
+      rh.active = true;
+      rh.status = 'listening';
+      render();
     } catch (err) {
       await stopRehearsal();
       state.error = err.message || 'Could not start Rehearse Out Loud.';
@@ -248,6 +245,7 @@ export function createExpressController({ state, render }) {
 
     const session = startVoiceDictation({
       initialText: state.express.rawThought,
+      lang: state.language,
       onUpdate: (nextText) => {
         state.express.rawThought = nextText;
         state.express.selectedDemoId = null;

@@ -12,18 +12,18 @@ const THERMOMETER_STEPS = Object.freeze([
 ]);
 
 const REHEARSE_PERSONAS = Object.freeze([
-  { id: 'coworker', label: 'Coworker', iconName: 'work' },
-  { id: 'manager', label: 'Manager', iconName: 'shield' },
   { id: 'partner', label: 'Partner', iconName: 'partner' },
   { id: 'friend', label: 'Friend', iconName: 'friends' },
+  { id: 'coworker', label: 'Coworker', iconName: 'work' },
+  { id: 'manager', label: 'Boss', iconName: 'shield' },
 ]);
 
 const REHEARSE_STATUS_LABELS = Object.freeze({
   idle: 'Ready to practice out loud',
-  connecting: 'Connecting voice role-play...',
-  listening: 'Role-play active — speak your turn',
-  decoding: 'Generating calm post-turn feedback...',
-  reconnecting: 'Reconnecting session...',
+  connecting: 'Connecting voice...',
+  listening: 'Role-play live — speak your turn',
+  decoding: 'Generating calm feedback...',
+  reconnecting: 'Reconnecting...',
   disconnected: 'Rehearsal paused',
   error: 'Rehearsal error',
 });
@@ -75,14 +75,14 @@ function renderThermometerSelector(level) {
   ).join('');
 
   return `
-    <div class="therm-box" role="group" aria-label="Emotional Thermometer 1 to 5">
+    <div class="therm-box" style="margin-top:0" role="group" aria-label="Emotional Thermometer 1 to 5">
       <div class="therm-head">
         <span class="section-kicker" style="margin:0">${icon('thermometer', 14)}Emotional Thermometer (1–5)</span>
         <span class="therm-badge level-${activeStep.level}">${activeStep.level}/5 · ${esc(activeStep.label)}</span>
       </div>
       <div class="therm-gradient-bar" aria-hidden="true"></div>
       <div class="therm-grid">${buttons}</div>
-      <p class="therm-hint">${esc(activeStep.hint)} — phrasing length adapts automatically to your load.</p>
+      <p class="therm-hint">${esc(activeStep.hint)}</p>
     </div>`;
 }
 
@@ -107,13 +107,13 @@ function renderExpressComposer(state) {
         </button>
       </div>
       ${renderExpressPracticeDrawer(state)}
+      ${renderThermometerSelector(ex.thermometerLevel)}
       <textarea
         id="express-text"
         class="composer-textarea"
         placeholder="Say or type your raw thought, boundary, or sensory need naturally (e.g., &ldquo;This room is too loud and I need 20 minutes to reset&rdquo;)..."
         aria-label="Raw literal thought or sensory state"
       >${esc(ex.rawThought)}</textarea>
-      ${renderThermometerSelector(ex.thermometerLevel)}
       <div class="composer-actions">
         <div class="media-toolbar">
           <button
@@ -308,16 +308,12 @@ function renderRehearsePanel(state) {
   return `
     <section class="panel rehearse-panel" aria-label="Rehearse Out Loud voice role-play">
       <div class="panel-header" style="margin-bottom:0">
-        <h2 class="panel-title">${icon('headphones', 17)}<span>Rehearse Out Loud (Gemini Live)</span></h2>
-        <span class="meta-pill ${rh.active ? 'live-status-pill active' : ''}">${rh.active ? 'Live Role-Play' : 'Optional'}</span>
-      </div>
-      <div class="live-privacy-note">
-        ${icon('shield', 16)}
-        <span>Practice saying your phrasing aloud. AI plays your chosen role via WebRTC (<code>store: false</code>) and gives calm, concrete feedback after each turn.</span>
+        <h2 class="panel-title">${icon('headphones', 17)}<span>Rehearse Out Loud</span></h2>
+        <span class="meta-pill ${rh.active ? 'live-status-pill active' : ''}">${rh.active ? 'Live' : 'Voice Practice'}</span>
       </div>
       <div class="rehearse-persona-row" role="group" aria-label="Role-play persona">${personasHtml}</div>
       ${rh.targetScript ? `<div class="literal-box"><p class="section-kicker" style="margin-bottom:4px">Practicing script</p><p class="literal-quote">“${esc(rh.targetScript)}”</p></div>` : ''}
-      <p class="live-status-text">${isConnecting ? icon('loader', 15, 'spin') : icon('radio', 15)}<span>${esc(statusLabel)}</span></p>
+      <p class="live-status-text">${isConnecting || rh.status === 'decoding' ? icon('loader', 15, 'spin') : icon('radio', 15)}<span>${esc(statusLabel)}</span></p>
       <div class="rehearse-controls">
         <button
           type="button"
@@ -325,26 +321,38 @@ function renderRehearsePanel(state) {
           data-action="rehearse-toggle"
           ${isConnecting ? 'disabled' : ''}
         >
-          ${rh.active ? `${icon('stop', 17)}<span>End Rehearsal</span>` : `${icon('mic', 17)}<span>Start Voice Rehearsal</span>`}
+          ${
+            isConnecting
+              ? `${icon('loader', 17, 'spin')}<span>Connecting...</span>`
+              : rh.active
+                ? `${icon('stop', 17)}<span>End</span>`
+                : `${icon('mic', 17)}<span>Start</span>`
+          }
         </button>
         <button
           type="button"
-          class="icon-btn tactile"
+          class="icon-btn tactile ${rh.muted ? 'active' : ''}"
           data-action="rehearse-mute"
           ${rh.active ? '' : 'disabled'}
+          aria-label="${rh.muted ? 'Unmute microphone' : 'Mute microphone'}"
+          title="${rh.muted ? 'Mic Muted' : 'Mic On'}"
         >
-          ${icon(rh.muted ? 'micOff' : 'mic', 16)}
-          <span>${rh.muted ? 'Unmute' : 'Mute'}</span>
+          ${icon(rh.muted ? 'micOff' : 'mic', 18)}
         </button>
-        <button
-          type="button"
-          class="icon-btn tactile"
-          data-action="rehearse-feedback-now"
-          ${rh.active ? '' : 'disabled'}
-        >
-          ${icon('sparkles', 16)}
-          <span>Feedback</span>
-        </button>
+        ${
+          rh.active
+            ? `
+          <button
+            type="button"
+            class="icon-btn tactile"
+            data-action="rehearse-feedback-now"
+            aria-label="Get coaching tips on your last turn"
+          >
+            ${rh.status === 'decoding' ? icon('loader', 15, 'spin') : icon('sparkles', 16)}
+            <span>Coach</span>
+          </button>`
+            : ''
+        }
       </div>
       ${transcriptHtml}
       ${historyPills}

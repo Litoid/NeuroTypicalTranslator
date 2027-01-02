@@ -1,34 +1,14 @@
-// made by alienGraphs | Native WebRTC client for Gemini Live Interactions (:webrtc + events DataChannel)
+// made by alienGraphs | Native WebRTC client for Live voice/camera sessions with connect & idle timeouts
 
-import { normalizeLiveCard } from './cardNormalizer.js';
-
-// ===== CONSTANTS =====
-const ICE_GATHER_TIMEOUT_MS = 2_500;
-const MAX_SCTP_PAYLOAD_CHARS = 62_000;
-const DECODE_NOW_PROMPT =
-  'Decode the most recent spoken utterance now and immediately call emit_translation_card.';
-
-// ===== ICE GATHERING HELPER =====
-function waitForIceGathering(pc, timeoutMs = ICE_GATHER_TIMEOUT_MS) {
-  if (pc.iceGatheringState === 'complete') {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      pc.removeEventListener('icegatheringstatechange', onState);
-      clearTimeout(timer);
-      resolve();
-    };
-    const onState = () => {
-      if (pc.iceGatheringState === 'complete') finish();
-    };
-    const timer = setTimeout(finish, timeoutMs);
-    pc.addEventListener('icegatheringstatechange', onState);
-  });
-}
+import {
+  CONNECT_TIMEOUT_MS,
+  DECODE_NOW_PROMPT,
+  IDLE_HANGUP_MS,
+  MAX_SCTP_PAYLOAD_CHARS,
+  dispatchLiveFunctionCall,
+  postWebRtcOffer,
+  waitForIceGathering,
+} from './liveWebRtcHelpers.js';
 
 // ===== LIVE WEBRTC SESSION CLASS =====
 export class GeminiLiveWebRtcSession {
@@ -42,6 +22,7 @@ export class GeminiLiveWebRtcSession {
     this.onTranscript = options.onTranscript || (() => {});
     this.onCard = options.onCard || (() => {});
     this.onToolCall = options.onToolCall || null;
+    this.onConnected = options.onConnected || null;
     this.includeModelTranscript = Boolean(options.includeModelTranscript);
     this.onError = options.onError || (() => {});
 
@@ -52,8 +33,64 @@ export class GeminiLiveWebRtcSession {
     this.muted = false;
     this.closed = false;
     this.reconnecting = false;
+    this.connectedNotified = false;
+    this.connectTimer = null;
+    this.idleTimer = null;
+    this.pendingPrompts = [];
     this.transcripts = new Map();
     this.lastFinalTranscript = '';
+  }
+
+  clearTimers() {
+    if (this.connectTimer) {
+      clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+    }
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
+  armConnectTimeout() {
+    if (this.connectTimer) clearTimeout(this.connectTimer);
+    this.connectTimer = setTimeout(() => {
+      if (!this.closed && !this.connectedNotified) {
+        this.onError('Voice connection timed out after 15s. Please check your API key and try again.');
+        void this.stop();
+      }
+    }, CONNECT_TIMEOUT_MS);
+    this.connectTimer.unref?.();
+  }
+
+  resetIdleTimer() {
+    if (this.idleTimer) clearTimeout(this.idleTimer);
+    if (this.closed) return;
+    this.idleTimer = setTimeout(() => {
+      if (!this.closed) {
+        this.onError('Session automatically ended after 90s of inactivity.');
+        void this.stop();
+      }
+    }, IDLE_HANGUP_MS);
+    this.idleTimer.unref?.();
+  }
+
+  markConnected() {
+    if (this.connectTimer) {
+      clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+    }
+    this.reconnecting = false;
+    this.resetIdleTimer();
+    if (!this.connectedNotified) {
+      this.connectedNotified = true;
+      this.onStatus('listening');
+      this.onConnected?.();
+    }
+    while (this.pendingPrompts.length > 0 && this.dc?.readyState === 'open') {
+      const next = this.pendingPrompts.shift();
+      this.sendEvent({ event_type: 'input', content: next });
+    }
   }
 
   async start() {
@@ -61,16 +98,13 @@ export class GeminiLiveWebRtcSession {
       throw new Error('Live microphone access is not supported in this browser.');
     }
     if (typeof RTCPeerConnection === 'undefined') {
-      throw new Error('WebRTC is not supported in this browser.');
+      throw new Error('Live audio is not supported in this browser.');
     }
 
     this.onStatus('connecting');
+    this.armConnectTimeout();
     this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: false,
     });
 
@@ -103,20 +137,23 @@ export class GeminiLiveWebRtcSession {
 
     const dc = pc.createDataChannel('events');
     this.dc = dc;
-    dc.onmessage = (event) => this.handleDataChannelMessage(event.data);
+    dc.onopen = () => this.markConnected();
+    dc.onmessage = (event) => {
+      this.resetIdleTimer();
+      this.handleDataChannelMessage(event.data);
+    };
     dc.onerror = () => {
       if (!this.closed && !this.reconnecting) {
-        this.onError('Live data channel encountered a network hiccup.');
+        this.onError('Live channel encountered a network hiccup.');
       }
     };
     dc.onclose = () => {
-      if (!this.closed && !this.reconnecting) {
-        this.onStatus('disconnected');
-      }
+      if (!this.closed && !this.reconnecting) this.onStatus('disconnected');
     };
 
     pc.onconnectionstatechange = () => {
       if (this.closed || this.reconnecting) return;
+      if (pc.connectionState === 'connected') this.markConnected();
       if (pc.connectionState === 'failed') {
         this.onError('Live audio connection dropped. Tap Start to reconnect.');
         this.onStatus('error');
@@ -128,32 +165,14 @@ export class GeminiLiveWebRtcSession {
     await waitForIceGathering(pc);
 
     const sdp = pc.localDescription?.sdp || offer.sdp;
-    const answerSdp = await this.exchangeSdp(sdp);
+    const answerSdp = await postWebRtcOffer({
+      webrtcUrl: this.sessionInfo.webrtcUrl,
+      authToken: this.sessionInfo.authToken,
+      offerSdp: sdp,
+    });
     if (this.closed) return;
 
     await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
-  }
-
-  async exchangeSdp(offerSdp) {
-    const { webrtcUrl, authToken } = this.sessionInfo;
-    const res = await fetch(webrtcUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': authToken,
-      },
-      body: JSON.stringify({ offer_sdp: offerSdp }),
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.answer_sdp) {
-      const msg =
-        data?.error?.message || `WebRTC signaling failed (HTTP ${res.status}).`;
-      const err = new Error(msg);
-      err.status = res.status;
-      throw err;
-    }
-    return data.answer_sdp;
   }
 
   sendEvent(payload) {
@@ -175,8 +194,7 @@ export class GeminiLiveWebRtcSession {
     if (!type) return;
 
     if (type === 'interaction.connected') {
-      this.reconnecting = false;
-      this.onStatus('listening');
+      this.markConnected();
       return;
     }
     if (type === 'interaction.status_update') {
@@ -204,9 +222,8 @@ export class GeminiLiveWebRtcSession {
     if (type === 'output.transcript.delta') {
       const entry = this.transcripts.get(event.transcript_id);
       if (!entry || typeof event.text !== 'string') return;
-      if (event.transcription_type === 'interim') {
-        entry.interim = event.text;
-      } else {
+      if (event.transcription_type === 'interim') entry.interim = event.text;
+      else {
         entry.finalParts.push(event.text);
         entry.interim = '';
       }
@@ -228,8 +245,12 @@ export class GeminiLiveWebRtcSession {
       return;
     }
     if (type === 'error') {
-      this.onError(event?.error?.message || 'Gemini Live reported an error.');
+      this.onError(event?.error?.message || 'Live voice session reported an error.');
     }
+  }
+
+  handleFunctionCall(event) {
+    dispatchLiveFunctionCall(this, event);
   }
 
   emitTranscriptSnapshot(entry, isFinal = false) {
@@ -238,72 +259,19 @@ export class GeminiLiveWebRtcSession {
     if (text) this.onTranscript({ text, isFinal, source: entry.source || 'user' });
   }
 
-  handleFunctionCall(event) {
-    const { call_id: callId, name } = event;
-    let args = event.arguments || {};
-    if (typeof args === 'string') {
-      try {
-        args = JSON.parse(args);
-      } catch {
-        args = {};
-      }
-    }
-    if (name === 'emit_translation_card') {
-      const card = normalizeLiveCard(args, {
-        contextPreset: this.contextPreset,
-        thinkingLevel: this.thinkingLevel,
-        source: 'gemini_live',
-        fallbackLiteral: this.lastFinalTranscript || '(Live spoken utterance)',
-      });
-      this.onCard(card);
-      this.sendEvent({
-        event_type: 'function_result',
-        call_id: callId,
-        name,
-        is_error: false,
-        result: { displayed: true, whisper_enabled: this.whisperEnabled },
-      });
-      return;
-    }
-    if (typeof this.onToolCall === 'function') {
-      const handled = this.onToolCall({ name, args, callId });
-      if (handled !== false) {
-        this.sendEvent({
-          event_type: 'function_result',
-          call_id: callId,
-          name,
-          is_error: false,
-          result: { displayed: true },
-        });
-        return;
-      }
-    }
-    this.sendEvent({
-      event_type: 'function_result',
-      call_id: callId,
-      name,
-      is_error: true,
-      result: { error: `Unsupported tool: ${name}` },
-    });
-  }
-
   async handleServerReconnection() {
     if (this.closed || this.reconnecting) return;
     this.reconnecting = true;
     this.onStatus('reconnecting');
-
     this.sendEvent({ event_type: 'interaction.disconnect' });
     this.teardownPeerOnly();
 
     try {
       const expiresAtMs = Date.parse(this.sessionInfo?.expiresAt || '');
-      const needsRefresh =
-        Number.isFinite(expiresAtMs) && expiresAtMs - Date.now() < 120_000;
+      const needsRefresh = Number.isFinite(expiresAtMs) && expiresAtMs - Date.now() < 120_000;
       if (needsRefresh && typeof this.refreshToken === 'function') {
         const refreshed = await this.refreshToken(this.sessionInfo.interactionId);
-        if (refreshed?.authToken) {
-          this.sessionInfo = { ...this.sessionInfo, ...refreshed };
-        }
+        if (refreshed?.authToken) this.sessionInfo = { ...this.sessionInfo, ...refreshed };
       }
       await this.openPeerConnection();
     } catch (err) {
@@ -315,7 +283,13 @@ export class GeminiLiveWebRtcSession {
 
   sendTextPrompt(content) {
     if (!content) return false;
-    return this.sendEvent({ event_type: 'input', content: String(content) });
+    const text = String(content);
+    if (!this.dc || this.dc.readyState !== 'open') {
+      this.pendingPrompts.push(text);
+      return true;
+    }
+    this.resetIdleTimer();
+    return this.sendEvent({ event_type: 'input', content: text });
   }
 
   triggerDecodeNow() {
@@ -336,9 +310,7 @@ export class GeminiLiveWebRtcSession {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.mediaStream) {
-      for (const track of this.mediaStream.getAudioTracks()) {
-        track.enabled = !this.muted;
-      }
+      for (const track of this.mediaStream.getAudioTracks()) track.enabled = !this.muted;
     }
   }
 
@@ -355,24 +327,17 @@ export class GeminiLiveWebRtcSession {
 
   teardownPeerOnly() {
     if (this.dc) {
+      this.dc.onopen = null;
       this.dc.onmessage = null;
       this.dc.onclose = null;
       this.dc.onerror = null;
-      try {
-        this.dc.close();
-      } catch {
-        // Ignore close errors during teardown.
-      }
+      try { this.dc.close(); } catch { /* ignore */ }
       this.dc = null;
     }
     if (this.pc) {
       this.pc.ontrack = null;
       this.pc.onconnectionstatechange = null;
-      try {
-        this.pc.close();
-      } catch {
-        // Ignore close errors during teardown.
-      }
+      try { this.pc.close(); } catch { /* ignore */ }
       this.pc = null;
     }
   }
@@ -380,6 +345,8 @@ export class GeminiLiveWebRtcSession {
   async stop() {
     if (this.closed) return;
     this.closed = true;
+    this.clearTimers();
+    this.pendingPrompts = [];
     this.sendEvent({ event_type: 'interaction.complete' });
     this.teardownPeerOnly();
 
@@ -389,9 +356,7 @@ export class GeminiLiveWebRtcSession {
       this.audioEl = null;
     }
     if (this.mediaStream) {
-      for (const track of this.mediaStream.getTracks()) {
-        track.stop();
-      }
+      for (const track of this.mediaStream.getTracks()) track.stop();
       this.mediaStream = null;
     }
     this.onStatus('idle');

@@ -296,8 +296,8 @@
 
 /* ===== API KEY SECURITY BADGES ===== */
 .security-badges {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-top: 10px;
 }
@@ -305,14 +305,16 @@
 .sec-badge {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  padding: 4px 8px;
+  padding: 5px 6px;
   border-radius: 999px;
   background: var(--bg-clarify);
   border: 1px solid var(--border-clarify);
   color: var(--conf-likely);
+  white-space: nowrap;
 }
 
 /* ===== THIN BOTTOM ERROR LOG BAR ===== */

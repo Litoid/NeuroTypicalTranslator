@@ -323,8 +323,18 @@ export function renderSettingsModal(state) {
         </div>
         <div class="setting-row">
           <div>
+            <div class="setting-label">Default Language</div>
+            <div class="setting-hint">Voice dictation auto-swaps between English &amp; Spanish.</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="icon-btn tactile ${state.language === 'en-US' ? 'active' : ''}" data-lang="en-US">EN</button>
+            <button type="button" class="icon-btn tactile ${state.language === 'es-ES' ? 'active' : ''}" data-lang="es-ES">ES</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
             <div class="setting-label">Reasoning Depth</div>
-            <div class="setting-hint">Fast (Low) for instant cards; Deep (Medium) for layered sarcasm.</div>
+            <div class="setting-hint">Fast for instant cards; Deep for layered sarcasm.</div>
           </div>
           <div style="display:flex;gap:6px">
             <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'low' ? 'active' : ''}" data-depth="low">Fast</button>
@@ -364,9 +374,9 @@ export function renderSettingsModal(state) {
             }
           </div>
           <div class="security-badges" aria-label="API key privacy guarantees">
-            <span class="sec-badge">${icon('lock', 13)}<span>Local Device Only</span></span>
-            <span class="sec-badge">${icon('shield', 13)}<span>Never Public</span></span>
-            <span class="sec-badge">${icon('eye', 13)}<span>No One Sees It</span></span>
+            <span class="sec-badge">${icon('lock', 12)}<span>Local Only</span></span>
+            <span class="sec-badge">${icon('shield', 12)}<span>Private</span></span>
+            <span class="sec-badge">${icon('eye', 12)}<span>No Cloud</span></span>
           </div>
         </div>
       </div>

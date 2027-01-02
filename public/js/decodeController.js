@@ -91,6 +91,7 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
 
     const session = startVoiceDictation({
       initialText: state.text,
+      lang: state.language,
       onUpdate: (nextText) => {
         state.text = nextText;
         state.selectedDemoId = null;

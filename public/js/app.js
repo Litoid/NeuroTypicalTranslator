@@ -27,12 +27,14 @@ import {
   renderTopBar,
 } from './renderViews.js';
 import { createInitialSavedState, createSavedController } from './savedController.js';
+import { getDefaultLanguage, setDefaultLanguage } from './voiceDictation.js';
 
 // ===== STATE =====
 const state = {
   activeMode: 'decode',
   contextPreset: 'everyday',
   thinkingDepth: 'low',
+  language: getDefaultLanguage(),
   soundMuted: false,
   calmMode: false,
   darkMode: false,
@@ -213,6 +215,12 @@ root.addEventListener('click', async (event) => {
   if (target.dataset.depth) {
     state.thinkingDepth = target.dataset.depth === 'medium' ? 'medium' : 'low';
     savedCtrl.syncSensoryPrefs();
+    render();
+    return;
+  }
+
+  if (target.dataset.lang) {
+    state.language = setDefaultLanguage(target.dataset.lang);
     render();
     return;
   }

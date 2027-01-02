@@ -222,7 +222,7 @@ export function renderTranslationCard(
         <h2 class="tcard-headline">${esc(card.summaryHeadline)}</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <span class="meta-pill ${isPreview ? 'preview' : ''}">
-            ${isPreview ? 'Preview Sample' : card.source === 'gemini_live' ? 'Gemini Live' : 'Decoded'}
+            ${isPreview ? 'Preview Sample' : card.source === 'gemini_live' ? 'Live' : 'Decoded'}
           </span>
           ${latencyBadge}
           <button
