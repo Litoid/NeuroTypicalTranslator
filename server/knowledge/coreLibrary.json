@@ -1,0 +1,98 @@
+[
+  {
+    "id": "attwood-hidden-curriculum-work",
+    "source": "Dr. Tony Attwood — The Complete Guide to Asperger's Syndrome (Hidden Curriculum)",
+    "contexts": ["work", "everyday"],
+    "modes": ["decode", "live"],
+    "tags": ["implicit directive", "suggestion", "spare minute", "might be worth", "manager", "boss", "deadline", "trabajo", "jefe", "urgente"],
+    "principle": "Neurotypical workplace directives are often softened into optional-sounding suggestions ('whenever you have a spare minute', 'might be worth tightening up') to preserve politeness and avoid sounding authoritarian. Functionally, they signal an expected priority task; the safest strategy is a neutral, non-defensive timeline check."
+  },
+  {
+    "id": "attwood-hedged-criticism",
+    "source": "Dr. Tony Attwood — Pragmatic Language & Social Nuance",
+    "contexts": ["work", "friends"],
+    "modes": ["decode", "live"],
+    "tags": ["interesting approach", "circle back", "bold choice", "criticism", "feedback", "hedged", "meeting", "reunión", "crítica"],
+    "principle": "Phrases like 'interesting approach' or 'let us circle back' frequently serve as face-saving hedges when a neurotypical speaker has reservations or wants to end a topic without open conflict. Asking for one concrete adjustment ('Which specific part would you like me to revise first?') turns ambiguity into actionable data."
+  },
+  {
+    "id": "double-empathy-core",
+    "source": "Damian Milton — Double Empathy Problem Framework",
+    "contexts": ["everyday", "partner", "family", "friends", "work"],
+    "modes": ["decode", "express", "live", "rehearse"],
+    "tags": ["double empathy", "misunderstanding", "direct", "blunt", "literal", "tone", "malentendido", "directo", "tono"],
+    "principle": "Communication breakdowns between autistic and neurotypical people are bidirectional mismatches in social expectations, not a one-sided deficit. Autistic speakers prioritize accuracy and clarity; neurotypical listeners often scan first for relational warmth and reassurance. Pairing literal clarity with a brief goodwill cue bridges both sides without forced masking."
+  },
+  {
+    "id": "attwood-emotional-thermometer",
+    "source": "Dr. Tony Attwood — Exploring Feelings & Emotional Thermometer (1-5)",
+    "contexts": ["everyday", "partner", "family", "friends", "work"],
+    "modes": ["express", "rehearse"],
+    "tags": ["thermometer", "overload", "meltdown", "shutdown", "overwhelmed", "loud", "noise", "fried", "abrumado", "ruido", "enojado", "cansado"],
+    "principle": "As emotional or sensory load climbs from 3/5 (rising) to 4-5/5 (overload/near shutdown), executive language bandwidth drops sharply. At levels 4-5, effective self-advocacy must shrink to 1 short sentence that secures an immediate sensory pause and names a concrete return time so the listener does not misread withdrawal as hostility."
+  },
+  {
+    "id": "attwood-energy-accounting",
+    "source": "Dr. Tony Attwood & Maja Toudal — Energy Accounting",
+    "contexts": ["everyday", "partner", "family", "friends", "work"],
+    "modes": ["decode", "express", "live"],
+    "tags": ["energy", "battery", "fatigue", "exhausted", "masking", "social battery", "recovery", "energía", "agotado", "pausa"],
+    "principle": "Social decoding, background noise, eye contact, and unplanned interruptions make measurable withdrawals from daily cognitive energy. Protecting recovery deposits (brief quiet breaks, written follow-ups, noise reduction) early prevents sudden burnout and preserves sustainable relationships."
+  },
+  {
+    "id": "attwood-partner-emotional-bids",
+    "source": "Dr. Tony Attwood — Relationships & Emotional Bids",
+    "contexts": ["partner"],
+    "modes": ["decode", "express", "live", "rehearse"],
+    "tags": ["partner", "spouse", "fine", "whatever", "venting", "fix", "connection", "love", "pareja", "esposo", "esposa", "molesto", "triste"],
+    "principle": "In romantic partnerships, understated remarks ('I am fine', 'do whatever you want') often signal unmet emotional bids or fatigue rather than literal neutrality. Neurotypical partners frequently seek validation before solutions; asking 'Do you want comfort right now or help brainstorming a fix?' prevents accidental friction."
+  },
+  {
+    "id": "attwood-family-boundaries",
+    "source": "Dr. Tony Attwood — Family Gatherings, Expectations & Sensory Boundaries",
+    "contexts": ["family"],
+    "modes": ["decode", "express", "live", "rehearse"],
+    "tags": ["family", "mom", "dad", "parents", "sibling", "dinner", "gathering", "guilt", "familia", "mamá", "papá", "reunión familiar"],
+    "principle": "Family dynamics often rely on unspoken obligation and generational indirectness ('We never see you anymore', 'Just stay a little longer'). Pairing explicit appreciation ('I love seeing you') with a clear physical limit ('I need 15 quiet minutes to recharge so I can enjoy dinner') prevents relatives from interpreting sensory limits as personal rejection."
+  },
+  {
+    "id": "attwood-friends-polite-refusal",
+    "source": "Dr. Tony Attwood — Friendship & Peer Pragmatics",
+    "contexts": ["friends"],
+    "modes": ["decode", "express", "live", "rehearse"],
+    "tags": ["friend", "hangout", "raincheck", "busy", "sarcasm", "teasing", "plans", "amigo", "amiga", "sarcasmo", "planes"],
+    "principle": "Among friends, vague postponements ('Let us catch up sometime soon') can mean either genuine schedule overload or polite distance. Dry teasing is often used as affection rather than attack. A low-pressure check ('No rush at all—want to pick a day next week, or just keep it spontaneous?') clarifies intent without awkwardness."
+  },
+  {
+    "id": "attwood-everyday-phatic",
+    "source": "Dr. Tony Attwood — Phatic Small Talk & Everyday Scripts",
+    "contexts": ["everyday"],
+    "modes": ["decode", "express", "live", "rehearse"],
+    "tags": ["how are you", "small talk", "greeting", "errand", "cashier", "neighbor", "polite", "hola", "cómo estás", "saludo"],
+    "principle": "Everyday greetings like 'How are you?' or 'Living the dream?' function as phatic social handshakes rather than literal clinical questions. Short reciprocal scripts ('Doing well, thanks—how about you?') satisfy the social ritual while conserving cognitive energy."
+  },
+  {
+    "id": "attwood-social-autopsy-processing",
+    "source": "Dr. Tony Attwood — Delayed Processing & Buy Processing Time",
+    "contexts": ["everyday", "partner", "family", "friends", "work"],
+    "modes": ["express", "rehearse"],
+    "tags": ["processing time", "think", "pause", "confused", "angry", "dont understand", "no entiendo", "procesar", "tiempo", "enojado"],
+    "principle": "Alexithymia and delayed emotional processing mean a person may feel rising anger or overwhelm before knowing why. Naming the pause openly ('I need a few minutes to sort out what I am feeling so I can talk clearly') signals maturity and care to neurotypical listeners rather than avoidance."
+  },
+  {
+    "id": "attwood-facial-expression-coaching",
+    "source": "Dr. Tony Attwood — Emotion Recognition & Facial Muscle Awareness",
+    "contexts": ["everyday", "partner", "family", "friends", "work"],
+    "modes": ["live"],
+    "tags": ["face", "smile", "angry", "expression", "eyebrows", "muscles", "camera", "front", "cara", "sonreír", "expresión", "gestos"],
+    "principle": "Facial expression practice works best when anchored to concrete, gentle muscle cues rather than vague emotions: a relaxed smile lifts the cheek corners and softens the outer eyes; calm attention relaxes the jaw and brow; frustration draws the inner eyebrows inward and tightens the lips. Flat or neutral resting affect is valid and never wrong."
+  },
+  {
+    "id": "attwood-visual-sensory-clutter",
+    "source": "Dr. Tony Attwood — Sensory Environment & Executive Load",
+    "contexts": ["everyday", "work", "family", "partner"],
+    "modes": ["live", "express"],
+    "tags": ["sensory", "clutter", "lighting", "crowd", "environment", "visual", "overstimulation", "entorno", "desorden", "luz", "estrés"],
+    "principle": "High visual clutter, fluorescent glare, overlapping voices, and unpredictable movement consume working memory before a single word is spoken. Reducing one sensory input (stepping outside, lowering light, putting on headphones) immediately restores social-pragmatic clarity."
+  }
+]

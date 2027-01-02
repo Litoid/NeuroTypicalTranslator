@@ -1,5 +1,7 @@
 // made by alienGraphs | Dr. Tony Attwood and Double Empathy clinical prompt builder
 
+import { buildSilentBrainContext } from '../services/psychologyBrain.js';
+
 // ===== CONTEXT PRESET GUIDANCE =====
 const CONTEXT_GUIDANCE = Object.freeze({
   work: [
@@ -34,8 +36,14 @@ const CONTEXT_GUIDANCE = Object.freeze({
 });
 
 // ===== SYSTEM INSTRUCTION BUILDER =====
-export function buildAttwoodDecodeSystemInstruction(contextPreset) {
+export function buildAttwoodDecodeSystemInstruction(contextPreset, { query = '' } = {}) {
   const contextNote = CONTEXT_GUIDANCE[contextPreset] || CONTEXT_GUIDANCE.work;
+  const brainContext = buildSilentBrainContext({
+    query,
+    contextPreset,
+    mode: 'decode',
+    limit: 3,
+  });
 
   return [
     'You are NeuroTypicalTranslator, a calm, respectful, neurodivergent-affirming social-pragmatics bridge.',
@@ -50,13 +58,15 @@ export function buildAttwoodDecodeSystemInstruction(contextPreset) {
     '6. Attwood Lens Insight: Name the underlying pragmatic communication pattern (such as Implicit Directive, Hidden Curriculum, Polite Refusal, Emotional Bid, Sarcasm Mismatch, or Social Autopsy Cue), explain neutrally why neurotypical speakers often phrase it indirectly, and offer one practical Energy Accounting / self-regulation tip.',
     '7. Seamless Multilingual Support: Understand English, Spanish, or mixed English+Spanish code-switching naturally. Respond in the primary language the user wrote or spoke in.',
     '',
+    brainContext,
+    '',
     `ACTIVE RELATIONSHIP CONTEXT: ${contextNote}`,
     '',
     'SAFETY & ACCURACY RULES:',
     '- If audio or video is provided, base tone and visual cues strictly on what is actually audible or visible; never fabricate facial expressions or tone markers that are absent.',
     '- If input is text-only, mark delivery cues as text-inferred (e.g., "hedged phrasing", "abrupt punctuation") rather than claiming vocal or visual observations.',
     '- Return strictly valid JSON matching the required schema.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 // ===== USER PROMPT BUILDER =====

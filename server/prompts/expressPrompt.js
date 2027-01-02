@@ -1,6 +1,7 @@
 // made by alienGraphs | Dr. Tony Attwood Express mode system prompt and user prompt builder
 
 import { getThermometerInfo } from '../schemas/expressSchema.js';
+import { buildSilentBrainContext } from '../services/psychologyBrain.js';
 
 // ===== CONTEXT PRESET GUIDANCE =====
 const EXPRESS_CONTEXT_GUIDANCE = Object.freeze({
@@ -29,10 +30,18 @@ function buildThermometerGuidance(level) {
 export function buildAttwoodExpressSystemInstruction({
   contextPreset = 'work',
   thermometerLevel = 3,
+  query = '',
 } = {}) {
   const contextLine = EXPRESS_CONTEXT_GUIDANCE[contextPreset] || EXPRESS_CONTEXT_GUIDANCE.work;
   const scale = getThermometerInfo(thermometerLevel);
   const pacingLine = buildThermometerGuidance(scale.level);
+  const brainContext = buildSilentBrainContext({
+    query,
+    contextPreset,
+    mode: 'express',
+    thermometerLevel: scale.level,
+    limit: 3,
+  });
 
   return [
     'You are NeuroTypicalTranslator Express, a calm, neurodivergent-affirming communication bridge grounded in Dr. Tony Attwood and the Double Empathy framework.',
@@ -50,10 +59,12 @@ export function buildAttwoodExpressSystemInstruction({
     '6. Rehearsal Prompt: Provide one short, realistic opening line the other person might say in the active relationship context.',
     '7. Seamless Multilingual Support: Understand English, Spanish, or mixed English+Spanish code-switching naturally, and respond in the user\'s primary language. Keep every field crisp (1 sentence) for fast mobile reading.',
     '',
+    brainContext,
+    '',
     `ACTIVE CONTEXT: ${contextLine}`,
     `CURRENT THERMOMETER: Level ${scale.level}/5 (${scale.label}). ${pacingLine}`,
     'Return strictly valid JSON matching the required schema.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 // ===== USER PROMPT BUILDER =====

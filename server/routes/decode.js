@@ -122,7 +122,9 @@ export async function handleDecodeRequest(req, res, options = {}) {
 
     const result = await generateStructuredHelium({
       apiKey,
-      systemInstruction: buildAttwoodDecodeSystemInstruction(contextPreset),
+      systemInstruction: buildAttwoodDecodeSystemInstruction(contextPreset, {
+        query: `${text} ${userNote}`.trim(),
+      }),
       parts,
       responseSchema: TRANSLATION_CARD_RESPONSE_SCHEMA,
       thinkingLevel,

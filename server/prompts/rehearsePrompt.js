@@ -1,6 +1,7 @@
 // made by alienGraphs | Gemini Live Rehearse Out Loud system prompt and feedback tool
 
 import { getThermometerInfo } from '../schemas/expressSchema.js';
+import { buildSilentBrainContext } from '../services/psychologyBrain.js';
 
 // ===== PERSONA DEFINITIONS =====
 export const VALID_REHEARSE_PERSONAS = new Set([
@@ -41,6 +42,13 @@ export function buildLiveRehearseSystemInstruction({
   const safePersona = resolveRehearsePersona(persona, contextPreset);
   const personaLine = PERSONA_GUIDANCE[safePersona] || PERSONA_GUIDANCE.everyday;
   const scale = getThermometerInfo(thermometerLevel);
+  const brainContext = buildSilentBrainContext({
+    query: targetScript,
+    contextPreset,
+    mode: 'rehearse',
+    thermometerLevel: scale.level,
+    limit: 3,
+  });
   const scriptBlock = targetScript.trim()
     ? `USER TARGET PHRASING TO PRACTICE:\n"""\n${targetScript.trim().slice(0, 800)}\n"""`
     : 'USER TARGET PHRASING: The user is practicing expressing a clear, authentic boundary or need in their own words.';
@@ -51,6 +59,8 @@ export function buildLiveRehearseSystemInstruction({
     `USER EMOTIONAL THERMOMETER: Level ${scale.level}/5 (${scale.label}). Keep your voice calm, steady, unhurried, and never harsh or intimidating.`,
     scriptBlock,
     '',
+    brainContext,
+    '',
     'HOW EACH REHEARSAL TURN WORKS:',
     '1. Language Fluency: Understand English, Spanish, and mixed EN+ES seamlessly. Speak and give feedback in the same language the user uses.',
     '2. When the session starts or the user asks you to open, speak one short, realistic in-character opening line (1 sentence, under 18 words) strictly matching the ACTIVE CONTEXT persona.',
@@ -59,7 +69,7 @@ export function buildLiveRehearseSystemInstruction({
     '   b) Immediately call the emit_rehearsal_feedback tool with calm, concrete, non-shaming post-turn feedback.',
     '4. Keep feedback concrete and encouraging: name one specific thing that landed well, explain plainly how a neurotypical listener likely read their phrasing/tone, offer at most one small optional tweak, and add a brief pacing/breath note.',
     '5. Never shame autistic communication style, eye contact, flat affect, or directness. Focus on clarity, comfort, and authentic self-advocacy.',
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 // ===== EMIT_REHEARSAL_FEEDBACK TOOL SCHEMA =====

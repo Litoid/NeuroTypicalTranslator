@@ -1,5 +1,7 @@
 // made by alienGraphs | Gemini Live Listen Attwood system prompt and emit_translation_card tool
 
+import { buildSilentBrainContext } from '../services/psychologyBrain.js';
+
 // ===== CONTEXT PRESET NOTES =====
 const LIVE_CONTEXT_NOTES = Object.freeze({
   work: 'Workplace setting: watch for indirect directives, hedged feedback, meeting wrap-ups, and unstated deadlines.',
@@ -15,6 +17,11 @@ export function buildLiveListenSystemInstruction({
   whisperEnabled = true,
 } = {}) {
   const contextLine = LIVE_CONTEXT_NOTES[contextPreset] || LIVE_CONTEXT_NOTES.work;
+  const brainContext = buildSilentBrainContext({
+    contextPreset,
+    mode: 'live',
+    limit: 3,
+  });
   const audioModeRule = whisperEnabled
     ? 'VOICE REPLY MODE IS ON: Listen naturally to the user, then reply aloud in a calm, warm, human voice (1 to 3 concise sentences) explaining what the other person likely meant or coaching them gently. When the user shares a specific quote or social moment to decode, ALSO call emit_translation_card so they get a structured visual breakdown alongside your spoken reply.'
     : 'MUTED AUDIO MODE IS ON: Deliver your analysis primarily by calling the emit_translation_card tool and keep any spoken output ultra-brief so captions remain clear.';
@@ -31,9 +38,11 @@ export function buildLiveListenSystemInstruction({
     '5. Visual Cues Honesty: Only populate visualCues when camera frames are actively arriving and clearly show a posture or facial cue. Otherwise return an empty array [].',
     '6. Concrete Mobile-Scannable Output: Keep summaryHeadline under 14 words, include 1 to 2 face-saving clarifyingQuestions, 2 to 3 responseOptions with what each signals, and a concise psychology-based insight in attwoodLens plus an Energy Accounting tip.',
     '',
+    brainContext,
+    '',
     `ACTIVE CONTEXT: ${contextLine}`,
     audioModeRule,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 // ===== EMIT_TRANSLATION_CARD TOOL SCHEMA =====

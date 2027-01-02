@@ -95,6 +95,7 @@ export async function handleExpressRequest(req, res, options = {}) {
       systemInstruction: buildAttwoodExpressSystemInstruction({
         contextPreset,
         thermometerLevel,
+        query: `${rawThought} ${contextNote}`.trim(),
       }),
       parts: [
         {
