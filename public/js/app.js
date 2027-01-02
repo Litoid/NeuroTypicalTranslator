@@ -1,7 +1,7 @@
 // made by alienGraphs | Client-side state store and event coordinator for NeuroTypicalTranslator
 
 import {
-  decodeInput,
+  clearSessionApiKey,
   fetchDemos,
   fetchExpressDemos,
   fetchHealth,
@@ -9,11 +9,7 @@ import {
   readFileAsAttachedMedia,
   setSessionApiKey,
 } from './api.js';
-import {
-  speakDemoScenario,
-  startVoiceNoteRecording,
-  stopDemoSpeech,
-} from './audioCapture.js';
+import { createDecodeController } from './decodeController.js';
 import { createExpressController, createInitialExpressState } from './expressController.js';
 import { esc, icon } from './icons.js';
 import { createInitialLiveState, createLiveController } from './liveController.js';
@@ -23,7 +19,7 @@ import { renderLiveView } from './renderLive.js';
 import { renderSavedView } from './renderSaved.js';
 import {
   renderDecodeComposer,
-  renderDemoStrip,
+  renderErrorBar,
   renderModeDock,
   renderSettingsModal,
   renderTopBar,
@@ -33,23 +29,29 @@ import { createInitialSavedState, createSavedController } from './savedControlle
 // ===== STATE =====
 const state = {
   activeMode: 'decode',
-  contextPreset: 'work',
+  contextPreset: 'everyday',
   thinkingDepth: 'low',
+  soundMuted: false,
   calmMode: false,
   darkMode: false,
   settingsOpen: false,
+  trainingOpen: false,
+  generatingScenarios: false,
   serverKeyActive: false,
-  byokDraft: '',
+  byokDraft: getSessionApiKey(),
+  hasLocalKey: Boolean(getSessionApiKey()),
   demos: [],
   selectedDemoId: null,
   playingDemoId: null,
+  loadingAudioId: null,
   text: '',
-  userNote: '',
   media: null,
   recording: false,
+  transcribing: false,
   busy: false,
+  retryHint: '',
   card: null,
-  lensOpen: false,
+  cardTab: 'meaning',
   copiedId: null,
   notice: null,
   error: null,
@@ -58,9 +60,18 @@ const state = {
   saved: createInitialSavedState(),
 };
 
-let activeRecorder = null;
 const root = document.getElementById('app');
 const liveCtrl = createLiveController({ state, render });
+const decodeCtrl = createDecodeController({
+  state,
+  render,
+  onEnsureSoundOn: () => {
+    if (state.soundMuted) {
+      state.soundMuted = false;
+      liveCtrl.syncSoundMuted(false);
+    }
+  },
+});
 const expressCtrl = createExpressController({ state, render });
 const savedCtrl = createSavedController({
   state,
@@ -82,9 +93,6 @@ function syncDocumentAttributes() {
 function render() {
   syncDocumentAttributes();
 
-  const errorBanner = state.error
-    ? `<div class="status-banner error" role="alert">${icon('alert', 18)}<span>${esc(state.error)}</span></div>`
-    : '';
   const noticeBanner = state.notice
     ? `<div class="status-banner info" role="status">${icon('info', 18)}<span>${esc(state.notice)}</span></div>`
     : '';
@@ -92,12 +100,10 @@ function render() {
   const mainHtml =
     state.activeMode === 'decode'
       ? `
-        ${renderDemoStrip(state)}
         ${renderDecodeComposer(state)}
-        ${errorBanner}
         ${noticeBanner}
         ${renderTranslationCard(state.card, {
-          lensOpen: state.lensOpen,
+          activeTab: state.cardTab,
           copiedId: state.copiedId,
           savedKeys: state.saved.savedKeys,
         })}
@@ -115,6 +121,7 @@ function render() {
         ${renderModeDock(state.activeMode)}
         <main class="main-column">${mainHtml}</main>
       </div>
+      ${renderErrorBar(state)}
       ${renderSettingsModal(state)}
     </div>`;
 
@@ -133,15 +140,11 @@ function bindInputs() {
       const btn = root.querySelector('[data-action="submit-decode"]');
       if (btn) {
         btn.disabled =
-          state.busy || state.recording || (!state.text.trim() && !state.media);
+          state.busy ||
+          state.recording ||
+          state.transcribing ||
+          (!state.text.trim() && !state.media);
       }
-    });
-  }
-
-  const noteEl = document.getElementById('decode-note');
-  if (noteEl) {
-    noteEl.addEventListener('input', (e) => {
-      state.userNote = e.target.value;
     });
   }
 
@@ -169,102 +172,6 @@ function bindInputs() {
   }
 }
 
-// ===== ACTIONS =====
-async function runDecode({ quoteText, noteText, preset, demoId, attached }) {
-  state.busy = true;
-  state.error = null;
-  state.notice = null;
-  state.lensOpen = false;
-  render();
-
-  try {
-    const response = await decodeInput({
-      text: quoteText || undefined,
-      userNote: noteText || undefined,
-      contextPreset: preset,
-      thinkingLevel: state.thinkingDepth,
-      demoId: demoId || undefined,
-      media: attached ? { mimeType: attached.mimeType, data: attached.data } : undefined,
-    });
-    state.card = response.card;
-    state.notice = response.meta?.message || null;
-  } catch (err) {
-    state.error = err.message || 'Could not decode this input.';
-    if (err.code === 'API_KEY_REQUIRED') {
-      state.byokDraft = getSessionApiKey();
-      state.settingsOpen = true;
-    }
-  } finally {
-    state.busy = false;
-    render();
-  }
-}
-
-async function handleToggleRecord() {
-  state.error = null;
-  if (state.recording && activeRecorder) {
-    try {
-      state.media = await activeRecorder.stop();
-    } catch (err) {
-      state.error = err.message || 'Recording failed.';
-    } finally {
-      activeRecorder = null;
-      state.recording = false;
-      render();
-    }
-    return;
-  }
-
-  try {
-    activeRecorder = await startVoiceNoteRecording();
-    state.recording = true;
-  } catch (err) {
-    state.error = err.message || 'Could not access microphone.';
-  }
-  render();
-}
-
-function handlePlayDemo(demoId) {
-  const demo = state.demos.find((d) => d.id === demoId);
-  if (!demo) return;
-  if (state.playingDemoId === demoId) {
-    stopDemoSpeech();
-    state.playingDemoId = null;
-    render();
-    return;
-  }
-  state.playingDemoId = demoId;
-  render();
-  const ok = speakDemoScenario(demo, () => {
-    if (state.playingDemoId === demoId) {
-      state.playingDemoId = null;
-      render();
-    }
-  });
-  if (!ok) {
-    state.playingDemoId = null;
-    state.notice = 'Voice synthesis is unavailable here; tap the sparkle button to decode.';
-    render();
-  }
-}
-
-function handleDecodeDemo(demoId) {
-  const demo = state.demos.find((d) => d.id === demoId);
-  if (!demo) return;
-  state.selectedDemoId = demo.id;
-  state.contextPreset = demo.contextPreset;
-  state.text = demo.quote;
-  state.userNote = `${demo.speakerRole}. ${demo.deliveryNote}`;
-  state.media = null;
-  void runDecode({
-    quoteText: state.text,
-    noteText: state.userNote,
-    preset: demo.contextPreset,
-    demoId: demo.id,
-    attached: null,
-  });
-}
-
 // ===== DELEGATED CLICK ROUTER =====
 root.addEventListener('click', async (event) => {
   const target = event.target.closest('button, [data-action="close-settings-backdrop"]');
@@ -277,13 +184,26 @@ root.addEventListener('click', async (event) => {
   }
 
   if (target.dataset.preset) {
-    state.contextPreset = target.dataset.preset;
+    if (state.contextPreset !== target.dataset.preset) {
+      state.contextPreset = target.dataset.preset;
+      state.express.rehearse.targetScript = '';
+    }
+    render();
+    return;
+  }
+
+  if (target.dataset.cardTab) {
+    state.cardTab = target.dataset.cardTab;
     render();
     return;
   }
 
   if (target.dataset.mode) {
+    if (state.activeMode === 'decode' && target.dataset.mode !== 'decode') {
+      decodeCtrl.stopDictation();
+    }
     if (state.activeMode === 'express' && target.dataset.mode !== 'express') {
+      expressCtrl.stopExpressDictation();
       void expressCtrl.stopRehearsal();
     }
     if (state.activeMode !== target.dataset.mode) {
@@ -302,8 +222,8 @@ root.addEventListener('click', async (event) => {
     return;
   }
 
-  if (target.dataset.playDemo) { handlePlayDemo(target.dataset.playDemo); return; }
-  if (target.dataset.decodeDemo) { handleDecodeDemo(target.dataset.decodeDemo); return; }
+  if (target.dataset.playDemo) { void decodeCtrl.handlePlayDemo(target.dataset.playDemo); return; }
+  if (target.dataset.decodeDemo) { decodeCtrl.handleDecodeDemo(target.dataset.decodeDemo); return; }
   if (liveCtrl.handleAction(target) || expressCtrl.handleAction(target) || savedCtrl.handleAction(target)) return;
 
   if (target.dataset.copyId) {
@@ -324,6 +244,19 @@ root.addEventListener('click', async (event) => {
       state.thinkingDepth = state.thinkingDepth === 'low' ? 'medium' : 'low';
       savedCtrl.syncSensoryPrefs();
       render();
+      break;
+    case 'toggle-sound':
+      state.soundMuted = !state.soundMuted;
+      if (state.soundMuted) decodeCtrl.stopAudio();
+      liveCtrl.syncSoundMuted(state.soundMuted);
+      render();
+      break;
+    case 'toggle-training':
+      state.trainingOpen = !state.trainingOpen;
+      render();
+      break;
+    case 'generate-scenarios':
+      void decodeCtrl.handleGenerateScenarios();
       break;
     case 'toggle-calm':
       state.calmMode = !state.calmMode;
@@ -346,7 +279,19 @@ root.addEventListener('click', async (event) => {
       break;
     case 'save-byok':
       setSessionApiKey(state.byokDraft);
+      state.hasLocalKey = Boolean(getSessionApiKey());
       state.settingsOpen = false;
+      state.notice = state.hasLocalKey
+        ? 'API key saved locally on this device (never uploaded to cloud).'
+        : 'Personal API key cleared.';
+      render();
+      fetchHealth().then((h) => { state.serverKeyActive = Boolean(h.apiKeyConfigured); render(); }).catch(() => {});
+      break;
+    case 'clear-byok':
+      clearSessionApiKey();
+      state.byokDraft = '';
+      state.hasLocalKey = false;
+      state.notice = 'Personal API key removed from this device.';
       render();
       fetchHealth().then((h) => { state.serverKeyActive = Boolean(h.apiKeyConfigured); render(); }).catch(() => {});
       break;
@@ -357,21 +302,20 @@ root.addEventListener('click', async (event) => {
       state.media = null;
       render();
       break;
+    case 'dismiss-error':
+      state.error = null;
+      render();
+      break;
     case 'toggle-record':
-      void handleToggleRecord();
+      void decodeCtrl.handleToggleRecord();
       break;
     case 'submit-decode':
-      void runDecode({
+      void decodeCtrl.runDecode({
         quoteText: state.text,
-        noteText: state.userNote,
         preset: state.contextPreset,
         demoId: state.selectedDemoId,
         attached: state.media,
       });
-      break;
-    case 'toggle-lens':
-      state.lensOpen = !state.lensOpen;
-      render();
       break;
     default:
       break;
@@ -385,6 +329,6 @@ fetchHealth().then((h) => {
   state.thinkingDepth = h.defaultThinkingLevel || 'low';
   render();
 }).catch(() => {});
-fetchDemos().then((d) => { state.demos = d; render(); }).catch(() => {});
+fetchDemos().then((d) => { state.demos = d.slice(0, 3); render(); }).catch(() => {});
 fetchExpressDemos().then((d) => { state.express.demos = d; render(); }).catch(() => {});
 void savedCtrl.init();

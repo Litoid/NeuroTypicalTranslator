@@ -1,6 +1,6 @@
-// made by alienGraphs | Live Listen session coordinator (WebRTC, camera cues, whisper, previews)
+// made by alienGraphs | Interpreter Companion Live coordinator (mic, front/back camera flip, captions, auto-retry)
 
-import { createLiveSession, decodeInput, getSessionApiKey } from './api.js';
+import { createLiveSession, getSessionApiKey } from './api.js';
 import { startCameraVisualCues } from './liveCamera.js';
 import { GeminiLiveWebRtcSession } from './liveWebRtc.js';
 
@@ -11,7 +11,9 @@ export function createInitialLiveState() {
     status: 'idle',
     muted: false,
     cameraOn: false,
-    whisperEnabled: false,
+    cameraBusy: false,
+    facingMode: 'environment',
+    retryHint: '',
     transcriptLines: [],
     cards: [],
     selectedCardIdx: 0,
@@ -32,14 +34,14 @@ export function createLiveController({ state, render }) {
     }
   }
 
-  function appendTranscript({ text, isFinal }) {
+  function appendTranscript({ text, isFinal, source = 'user' }) {
     const lines = state.live.transcriptLines;
     const last = lines[lines.length - 1];
-    if (last && !last.isFinal) {
+    if (last && !last.isFinal && last.source === source) {
       last.text = text;
       last.isFinal = isFinal;
     } else {
-      lines.push({ text, isFinal });
+      lines.push({ text, isFinal, source });
     }
     if (lines.length > 6) {
       state.live.transcriptLines = lines.slice(-6);
@@ -50,8 +52,7 @@ export function createLiveController({ state, render }) {
   function pushLiveCard(card) {
     state.live.cards = [card, ...state.live.cards].slice(0, 12);
     state.live.selectedCardIdx = 0;
-    state.lensOpen = false;
-    state.notice = 'New live Translation Card decoded.';
+    state.cardTab = 'meaning';
     render();
   }
 
@@ -61,7 +62,59 @@ export function createLiveController({ state, render }) {
       cameraController = null;
     }
     state.live.cameraOn = false;
+    state.live.cameraBusy = false;
     render();
+  }
+
+  async function openCameraWithMode(mode) {
+    state.live.cameraBusy = true;
+    state.error = null;
+    render();
+
+    if (cameraController) {
+      cameraController.stop();
+      cameraController = null;
+    }
+
+    try {
+      cameraController = await startCameraVisualCues({
+        facingMode: mode,
+        onFrame: (jpegBase64) => {
+          if (liveSession) {
+            liveSession.sendVideoFrame(jpegBase64);
+          }
+        },
+        onError: () => {
+          state.error = 'Camera frame capture hit an error.';
+          render();
+        },
+      });
+      state.live.facingMode = mode;
+      state.live.cameraOn = true;
+      state.live.cameraBusy = false;
+      render();
+      attachCameraPreview();
+    } catch (err) {
+      state.live.cameraOn = false;
+      state.live.cameraBusy = false;
+      state.error = err?.message || 'Could not access camera.';
+      render();
+    }
+  }
+
+  async function toggleCamera() {
+    if (state.live.cameraBusy) return;
+    if (state.live.cameraOn) {
+      await stopCamera();
+      return;
+    }
+    await openCameraWithMode(state.live.facingMode);
+  }
+
+  async function flipCamera() {
+    if (state.live.cameraBusy) return;
+    const nextMode = state.live.facingMode === 'environment' ? 'user' : 'environment';
+    await openCameraWithMode(nextMode);
   }
 
   async function stopSession() {
@@ -74,6 +127,7 @@ export function createLiveController({ state, render }) {
     state.live.active = false;
     state.live.status = 'idle';
     state.live.muted = false;
+    state.live.retryHint = '';
     render();
   }
 
@@ -81,29 +135,42 @@ export function createLiveController({ state, render }) {
     state.error = null;
     state.notice = null;
     state.live.status = 'connecting';
+    state.live.retryHint = '';
+    state.live.muted = false;
     render();
 
+    const voiceReplyEnabled = !state.soundMuted;
+    const onRetry = ({ attempt, maxAttempts }) => {
+      state.live.retryHint = `Busy (${attempt}/${maxAttempts})`;
+      render();
+    };
+
     try {
-      const sessionInfo = await createLiveSession({
-        contextPreset: state.contextPreset,
-        thinkingLevel: state.thinkingDepth,
-        whisperEnabled: state.live.whisperEnabled,
-      });
+      const sessionInfo = await createLiveSession(
+        {
+          contextPreset: state.contextPreset,
+          thinkingLevel: state.thinkingDepth,
+          whisperEnabled: voiceReplyEnabled,
+        },
+        { onRetry },
+      );
 
       const session = new GeminiLiveWebRtcSession({
         sessionInfo,
         contextPreset: state.contextPreset,
         thinkingLevel: state.thinkingDepth,
-        whisperEnabled: state.live.whisperEnabled,
+        whisperEnabled: voiceReplyEnabled,
+        includeModelTranscript: true,
         refreshToken: async (interactionId) =>
           createLiveSession({
             interactionId,
             contextPreset: state.contextPreset,
             thinkingLevel: state.thinkingDepth,
-            whisperEnabled: state.live.whisperEnabled,
+            whisperEnabled: !state.soundMuted,
           }),
         onStatus: (nextStatus) => {
           state.live.status = nextStatus;
+          state.live.retryHint = '';
           if (nextStatus === 'listening' || nextStatus === 'decoding' || nextStatus === 'reconnecting') {
             state.live.active = true;
           } else if (nextStatus === 'idle' || nextStatus === 'disconnected' || nextStatus === 'error') {
@@ -123,8 +190,7 @@ export function createLiveController({ state, render }) {
       await session.start();
       state.live.active = true;
       state.live.status = 'listening';
-      state.notice =
-        'Live Listen active. Silent visual cards will appear on speaker pauses or when you tap Decode Now.';
+      state.live.retryHint = '';
       render();
     } catch (err) {
       if (liveSession) {
@@ -133,7 +199,8 @@ export function createLiveController({ state, render }) {
       }
       state.live.active = false;
       state.live.status = 'idle';
-      state.error = err?.message || 'Could not start Live Listen.';
+      state.live.retryHint = '';
+      state.error = err?.message || 'Could not start Live session.';
       if (err?.code === 'API_KEY_REQUIRED') {
         state.byokDraft = getSessionApiKey();
         state.settingsOpen = true;
@@ -142,52 +209,11 @@ export function createLiveController({ state, render }) {
     }
   }
 
-  async function toggleCamera() {
-    state.error = null;
-    if (state.live.cameraOn) {
-      await stopCamera();
-      state.notice = 'Camera Visual Cues turned off.';
-      render();
+  function toggleMic() {
+    if (!state.live.active) {
+      void startSession();
       return;
     }
-
-    try {
-      cameraController = await startCameraVisualCues({
-        onFrame: (jpegBase64) => {
-          if (liveSession) {
-            liveSession.sendVideoFrame(jpegBase64);
-          }
-        },
-        onError: () => {
-          state.error = 'Camera frame capture hit an error.';
-          render();
-        },
-      });
-      state.live.cameraOn = true;
-      state.notice = liveSession
-        ? 'Camera Visual Cues streaming at ≤1 FPS over DataChannel (zero renegotiation).'
-        : 'Camera preview ready — start Live Listen to stream visual cues at ≤1 FPS.';
-      render();
-      attachCameraPreview();
-    } catch (err) {
-      state.live.cameraOn = false;
-      state.error = err?.message || 'Could not access camera.';
-      render();
-    }
-  }
-
-  function toggleWhisper() {
-    state.live.whisperEnabled = !state.live.whisperEnabled;
-    if (liveSession) {
-      liveSession.setWhisperEnabled(state.live.whisperEnabled);
-    }
-    state.notice = state.live.whisperEnabled
-      ? 'Earpiece Whisper ON. Put in headphones to avoid echo.'
-      : 'Silent Visual Mode ON (audio output muted).';
-    render();
-  }
-
-  function toggleMute() {
     state.live.muted = !state.live.muted;
     if (liveSession) {
       liveSession.setMuted(state.live.muted);
@@ -195,49 +221,16 @@ export function createLiveController({ state, render }) {
     render();
   }
 
-  function triggerDecodeNow() {
-    if (!liveSession) return;
-    const sent = liveSession.triggerDecodeNow();
-    if (!sent) {
-      state.error = 'Live channel is still connecting — try Decode Now in a moment.';
-      render();
-    }
-  }
-
-  async function previewSampleLiveCard() {
-    state.error = null;
-    state.notice = null;
-    const demo =
-      state.demos.find((d) => d.contextPreset === state.contextPreset) ||
-      state.demos[0];
-    if (!demo) {
-      state.error = 'Demo scenarios are still loading.';
-      render();
-      return;
-    }
-    try {
-      const response = await decodeInput({
-        demoId: demo.id,
-        text: demo.quote,
-        userNote: `${demo.speakerRole}. ${demo.deliveryNote}`,
-        contextPreset: demo.contextPreset,
-        thinkingLevel: state.thinkingDepth,
-      });
-      state.live.transcriptLines = [{ text: demo.quote, isFinal: true }];
-      pushLiveCard({ ...response.card, source: response.card.source || 'sample_preview' });
-      state.notice =
-        'Showing a simulated live card preview. Tap Start Live Listen with a Gemini API key for real-time audio.';
-      render();
-    } catch (err) {
-      state.error = err?.message || 'Could not load preview card.';
-      render();
+  function syncSoundMuted(muted) {
+    if (liveSession) {
+      liveSession.setWhisperEnabled(!muted);
     }
   }
 
   function selectCard(idx) {
     if (idx >= 0 && idx < state.live.cards.length) {
       state.live.selectedCardIdx = idx;
-      state.lensOpen = false;
+      state.cardTab = 'meaning';
       render();
     }
   }
@@ -248,23 +241,17 @@ export function createLiveController({ state, render }) {
       return true;
     }
     switch (target.dataset.action) {
-      case 'live-toggle-session':
-        void (state.live.active ? stopSession() : startSession());
+      case 'live-mic-btn':
+        toggleMic();
         return true;
-      case 'live-decode-now':
-        triggerDecodeNow();
+      case 'live-stop-session':
+        void stopSession();
         return true;
       case 'live-toggle-camera':
         void toggleCamera();
         return true;
-      case 'live-toggle-whisper':
-        toggleWhisper();
-        return true;
-      case 'live-toggle-mute':
-        toggleMute();
-        return true;
-      case 'live-preview-sample':
-        void previewSampleLiveCard();
+      case 'live-flip-camera':
+        void flipCamera();
         return true;
       default:
         return false;
@@ -274,6 +261,7 @@ export function createLiveController({ state, render }) {
   return {
     attachCameraPreview,
     stopSession,
+    syncSoundMuted,
     handleAction,
   };
 }

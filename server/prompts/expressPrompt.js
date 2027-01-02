@@ -5,8 +5,9 @@ import { getThermometerInfo } from '../schemas/expressSchema.js';
 // ===== CONTEXT PRESET GUIDANCE =====
 const EXPRESS_CONTEXT_GUIDANCE = Object.freeze({
   work: 'Workplace setting (manager, coworker, or client): keep wording professional, calm, and concrete with clear next steps or timelines.',
-  partner: 'Partner or family setting: protect emotional safety and sensory limits while reassuring care and connection.',
-  friends: 'Friends or social setting: keep boundaries warm, low-drama, and clear so the friend knows you care without over-apologizing.',
+  partner: 'Romantic partner setting: protect emotional safety and sensory limits while reassuring care and connection.',
+  family: 'Family setting (parents, siblings, relatives): balance respectful boundaries and sensory needs with warmth so relatives do not feel rejected.',
+  friends: 'Friends or peer setting: keep boundaries warm, low-drama, and clear so the friend knows you care without over-apologizing.',
   everyday: 'Everyday errand or service setting: keep wording ultra-brief, polite, and low-friction to conserve social energy.',
 });
 
@@ -43,10 +44,11 @@ export function buildAttwoodExpressSystemInstruction({
     '   - id: "warm_collaborative", style: "Warm & Collaborative" — pairs the user\'s real need with explicit teamwork/goodwill.',
     '   - id: "direct_boundary", style: "Direct Boundary" — calm, firm, zero-fluff boundary that stays respectful and unambiguous.',
     '   - id: "buy_processing_time", style: "Buy Processing Time" — protects immediate space to regulate or think, paired with a concrete follow-up cue.',
-    '3. Explain Social Signaling Plainly: In whatItSignals, explain concretely how a neurotypical listener is likely to interpret the phrasing (e.g., why naming a follow-up time prevents them from reading a pause as anger).',
-    '4. Attwood Emotional Thermometer (1–5): Respect the user\'s selected intensity level, echo it accurately in thermometer.level, and provide a practical sensory/energy regulationTip matched to that level.',
-    '5. Double Empathy Bridge: Clearly state the valid neurodivergentNeed, what a neurotypical listener typically looks for (neurotypicalTakeaway), and a non-blaming bridgeNote.',
-    '6. Rehearsal Prompt: Provide one short, realistic opening line the other person might say so the user can optionally practice saying their chosen phrasing out loud.',
+    '3. Explain Social Signaling Plainly: In whatItSignals, explain in 1 concise sentence how a neurotypical listener is likely to interpret the phrasing.',
+    '4. Attwood Emotional Thermometer (1–5): Respect the user\'s selected intensity level, echo it accurately in thermometer.level, and provide a practical 1-sentence sensory/energy regulationTip.',
+    '5. Double Empathy Bridge: Clearly state in 1 concise sentence each: neurodivergentNeed, neurotypicalTakeaway, and a non-blaming bridgeNote.',
+    '6. Rehearsal Prompt: Provide one short, realistic opening line the other person might say in the active relationship context.',
+    '7. Seamless Multilingual Support: Understand English, Spanish, or mixed English+Spanish code-switching naturally, and respond in the user\'s primary language. Keep every field crisp (1 sentence) for fast mobile reading.',
     '',
     `ACTIVE CONTEXT: ${contextLine}`,
     `CURRENT THERMOMETER: Level ${scale.level}/5 (${scale.label}). ${pacingLine}`,

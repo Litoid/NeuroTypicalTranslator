@@ -1,4 +1,4 @@
-/* made by alienGraphs | Translation Card anatomy, confidence bars, and Attwood Lens drawer styles */
+/* made by alienGraphs | 3-tab Translation Card anatomy, distinct color-coded blocks, and confidence bars */
 
 /* ===== TRANSLATION CARD SHELL ===== */
 .tcard {
@@ -44,7 +44,47 @@
   color: var(--conf-possible);
 }
 
-/* ===== LITERAL WORDS BLOCK ===== */
+/* ===== 3-TAB SEGMENTED SWITCHER ===== */
+.card-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.card-tab-btn {
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.card-tab-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-card);
+}
+
+.card-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ===== COLOR-SEPARATED CONTENT BLOCKS ===== */
 .literal-box {
   background: var(--bg-quote);
   border-left: 4px solid var(--accent);
@@ -52,13 +92,44 @@
   padding: 12px 14px;
 }
 
+.block-meaning {
+  background: var(--bg-meaning);
+  border: 1px solid var(--border-meaning);
+  border-radius: var(--radius-md);
+  padding: 13px;
+}
+
+.block-clarify {
+  background: var(--bg-clarify);
+  border: 1px solid var(--border-clarify);
+  border-radius: var(--radius-md);
+  padding: 13px;
+}
+
+.block-reply {
+  background: var(--bg-reply);
+  border: 1px solid var(--border-reply);
+  border-radius: var(--radius-md);
+  padding: 13px;
+}
+
+.block-psych {
+  background: var(--bg-psych);
+  border: 1px solid var(--border-psych);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .section-kicker {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -105,10 +176,10 @@
 }
 
 .possibility-item {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-meaning);
   border-radius: var(--radius-sm);
   padding: 11px 12px;
-  background: var(--bg-page);
+  background: var(--bg-surface);
 }
 
 .possibility-top {
@@ -182,8 +253,8 @@
 
 /* ===== CLARIFYING QUESTIONS ===== */
 .clarify-item {
-  background: var(--bg-clarify);
-  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-clarify);
   border-radius: var(--radius-sm);
   padding: 11px 12px;
   display: flex;
@@ -212,10 +283,10 @@
 }
 
 .reply-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-reply);
   border-radius: var(--radius-sm);
   padding: 12px;
-  background: var(--bg-page);
+  background: var(--bg-surface);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -231,8 +302,8 @@
 .reply-style {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--accent-strong);
-  background: var(--bg-accent-soft);
+  color: var(--conf-possible);
+  background: var(--bg-warn-soft);
   padding: 3px 9px;
   border-radius: 999px;
 }
@@ -249,36 +320,42 @@
   color: var(--text-secondary);
 }
 
-/* ===== ATTWOOD LENS DRAWER ===== */
-.attwood-toggle {
-  width: 100%;
-  min-height: var(--touch-min);
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-subtle);
+/* ===== PSYCHOLOGY-BASED TIPS TAB ===== */
+.psych-pattern-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.88rem;
-  font-weight: 700;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--accent-strong);
 }
 
-.attwood-body {
-  margin-top: 8px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-page);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.86rem;
-}
-
-.attwood-body p {
+.psych-pattern-title {
   margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.psych-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-psych);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+}
+
+.psych-card-label {
+  margin: 0 0 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-strong);
+}
+
+.psych-card-body {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  line-height: 1.48;
 }
 
 .humility-note {

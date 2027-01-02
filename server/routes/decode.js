@@ -151,7 +151,10 @@ export async function handleDecodeRequest(req, res, options = {}) {
     const message = err instanceof Error ? err.message : 'Unexpected decode error.';
     const explicitStatus = Number(err?.status);
     const status =
-      explicitStatus === 400 || explicitStatus === 413
+      explicitStatus === 400 ||
+      explicitStatus === 413 ||
+      explicitStatus === 429 ||
+      explicitStatus === 503
         ? explicitStatus
         : explicitStatus === 401 ||
             explicitStatus === 403 ||

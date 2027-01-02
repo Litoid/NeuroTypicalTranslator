@@ -1,13 +1,14 @@
-// made by alienGraphs | TopBar, ModeDock, DemoStrip, Composer, SettingsModal, and Phase view renderers
+// made by alienGraphs | TopBar, ModeDock, TrainingDrawer, Natural Composer, and SettingsModal renderers
 
 import { esc, icon } from './icons.js';
 
 // ===== CONSTANTS =====
 const PRESETS = [
-  { id: 'work', label: 'Work', iconName: 'work' },
-  { id: 'partner', label: 'Partner', iconName: 'partner' },
-  { id: 'friends', label: 'Friends', iconName: 'friends' },
   { id: 'everyday', label: 'Everyday', iconName: 'everyday' },
+  { id: 'partner', label: 'Partner', iconName: 'partner' },
+  { id: 'family', label: 'Family', iconName: 'family' },
+  { id: 'friends', label: 'Friends', iconName: 'friends' },
+  { id: 'work', label: 'Work', iconName: 'work' },
 ];
 
 const MODES = [
@@ -39,6 +40,8 @@ export function renderTopBar(state) {
       </button>`,
   ).join('');
 
+  const soundOn = !state.soundMuted;
+
   return `
     <header class="top-bar">
       <div class="top-bar-row">
@@ -51,21 +54,21 @@ export function renderTopBar(state) {
             type="button"
             class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}"
             data-action="toggle-depth"
-            aria-label="Switch reasoning depth"
-            title="Switch reasoning depth (Fast Low vs Deep Medium)"
+            aria-label="Reasoning depth: ${state.thinkingDepth === 'medium' ? 'Deep' : 'Fast'}"
+            title="Switch reasoning depth (Fast vs Deep)"
           >
             ${icon('sparkles', 16)}
             <span>${state.thinkingDepth === 'medium' ? 'Deep' : 'Fast'}</span>
           </button>
           <button
             type="button"
-            class="icon-btn tactile ${state.calmMode ? 'active' : ''}"
-            data-action="toggle-calm"
-            aria-pressed="${state.calmMode ? 'true' : 'false'}"
-            aria-label="Toggle Calm Low-Stim Mode"
-            title="Calm / Low-Stim Mode"
+            class="icon-btn tactile ${soundOn ? 'active' : ''}"
+            data-action="toggle-sound"
+            aria-pressed="${soundOn ? 'true' : 'false'}"
+            aria-label="${soundOn ? 'Sound On — tap to mute' : 'Muted — tap to turn sound on'}"
+            title="${soundOn ? 'Sound On (tap to mute)' : 'Muted (tap to enable sound)'}"
           >
-            ${icon('calm', 17)}
+            ${icon(soundOn ? 'volume' : 'volumeOff', 17)}
           </button>
           <button
             type="button"
@@ -94,44 +97,48 @@ export function renderModeDock(activeMode) {
       >
         ${icon(m.iconName, 20)}
         <span>${m.label}</span>
-        ${m.badge ? `<span class="dock-badge">${m.badge}</span>` : ''}
       </button>`,
   ).join('');
   return `<nav class="mode-dock" aria-label="Translator modes">${buttons}</nav>`;
 }
 
-// ===== DEMO STRIP =====
-export function renderDemoStrip(state) {
-  if (!state.demos.length) return '';
-  const items = state.demos
+// ===== TRAINING SCENARIOS DRAWER (3 CARDS + AI RANDOMIZE) =====
+export function renderTrainingDrawer(state) {
+  if (!state.trainingOpen) return '';
+  const visibleDemos = state.demos.slice(0, 3);
+  const items = visibleDemos
     .map((demo) => {
       const playing = state.playingDemoId === demo.id;
+      const loadingAudio = state.loadingAudioId === demo.id;
       const selected = state.selectedDemoId === demo.id;
       return `
         <div class="demo-item ${selected ? 'selected' : ''}">
           <div class="demo-copy">
             <p class="demo-title">${esc(demo.title)}</p>
             <p class="demo-sub">${esc(demo.subtitle)}</p>
+            <p class="demo-quote">“${esc(demo.quote)}”</p>
           </div>
           <div class="demo-controls">
             <button
               type="button"
               class="icon-btn tactile ${playing ? 'active' : ''}"
               data-play-demo="${esc(demo.id)}"
-              aria-label="${playing ? 'Stop' : 'Play'} ${esc(demo.title)}"
-              title="${playing ? 'Stop voice preview' : 'Hear spoken delivery'}"
+              ${loadingAudio ? 'disabled' : ''}
+              aria-label="${playing ? 'Stop voice preview' : `Hear ${esc(demo.title)}`}"
+              title="${playing ? 'Stop voice preview' : 'Hear realistic emotional delivery'}"
             >
-              ${icon(playing ? 'stop' : 'play', 15)}
+              ${loadingAudio ? icon('loader', 15, 'spin') : icon(playing ? 'stop' : 'play', 15)}
             </button>
             <button
               type="button"
-              class="icon-btn tactile"
+              class="primary-btn tactile demo-use-btn"
               data-decode-demo="${esc(demo.id)}"
               ${state.busy ? 'disabled' : ''}
-              aria-label="Decode ${esc(demo.title)}"
-              title="Decode this scenario"
+              aria-label="Practice and decode ${esc(demo.title)}"
+              title="Fill scene and decode"
             >
-              ${icon('sparkles', 15)}
+              ${icon('sparkles', 14)}
+              <span>Try</span>
             </button>
           </div>
         </div>`;
@@ -139,19 +146,36 @@ export function renderDemoStrip(state) {
     .join('');
 
   return `
-    <section class="panel" aria-label="Quick demo scenarios">
-      <div class="panel-header">
-        <h2 class="panel-title">${icon('headphones', 17)}<span>Try a Real-Life Moment</span></h2>
-        <span class="meta-pill">1-Tap Audio + Decode</span>
+    <section class="training-drawer" aria-label="Practice scenarios drawer">
+      <div class="training-drawer-head">
+        <div class="training-head-copy">
+          <h3 class="panel-title">${icon('bookOpen', 16)}<span>Practice Scenarios</span></h3>
+          <p class="training-hint">Hear realistic tone &amp; practice reading everyday social cues.</p>
+        </div>
+        <button
+          type="button"
+          class="icon-btn tactile ${state.generatingScenarios ? 'active' : ''}"
+          data-action="generate-scenarios"
+          ${state.generatingScenarios ? 'disabled' : ''}
+          aria-label="Generate 3 new AI practice situations"
+        >
+          ${state.generatingScenarios ? icon('loader', 15, 'spin') : icon('shuffle', 15)}
+          <span>${state.generatingScenarios ? 'Rolling...' : 'New 3'}</span>
+        </button>
       </div>
-      <div class="demo-grid">${items}</div>
+      <div class="demo-grid">${items || '<p class="training-hint">Loading scenarios...</p>'}</div>
     </section>`;
 }
 
-// ===== DECODE COMPOSER =====
+// ===== NATURAL SCENE COMPOSER =====
 export function renderDecodeComposer(state) {
   const canDecode =
-    !state.busy && !state.recording && (state.text.trim().length > 0 || state.media !== null);
+    !state.busy &&
+    !state.recording &&
+    !state.transcribing &&
+    (state.text.trim().length > 0 || state.media !== null);
+  const voiceLabel = state.transcribing ? 'Transcribing...' : state.recording ? 'Stop' : 'Voice';
+  const decodeLabel = state.retryHint || 'Decoding...';
   const mediaPill = state.media
     ? `
       <div class="media-pill">
@@ -171,55 +195,97 @@ export function renderDecodeComposer(state) {
     : '';
 
   return `
-    <section class="panel" aria-label="Decode a message or clip">
+    <section class="panel composer-panel" aria-label="Describe what happened">
+      <div class="composer-top-row">
+        <label for="decode-text" class="composer-label">What happened?</label>
+        <button
+          type="button"
+          class="icon-btn tactile training-toggle-btn ${state.trainingOpen ? 'active' : ''}"
+          data-action="toggle-training"
+          aria-expanded="${state.trainingOpen ? 'true' : 'false'}"
+        >
+          ${icon('shuffle', 15)}
+          <span>Practice</span>
+          ${icon(state.trainingOpen ? 'chevUp' : 'chevDown', 15)}
+        </button>
+      </div>
+      ${renderTrainingDrawer(state)}
       <textarea
         id="decode-text"
         class="composer-textarea"
-        placeholder="Paste what someone said or texted, or tap the mic / clip icon to replay audio, video, or a screenshot..."
-        aria-label="Message or quote to decode"
+        placeholder="Tell me naturally in English, Spanish, or both — e.g., &ldquo;Yesterday after our meeting my manager glanced at their watch and said: interesting approach, let's circle back.&rdquo; Or attach audio, video, or a screenshot..."
+        aria-label="Describe the conversation or paste what was said"
       >${esc(state.text)}</textarea>
-      <input
-        id="decode-note"
-        class="composer-note"
-        type="text"
-        value="${esc(state.userNote)}"
-        placeholder="Optional context (e.g., said after PR review)"
-        aria-label="Optional context note"
-      />
       ${mediaPill}
       <div class="composer-actions">
         <div class="media-toolbar">
           <button
             type="button"
-            class="icon-btn tactile ${state.recording ? 'active' : ''}"
+            class="icon-btn tactile ${state.recording || state.transcribing ? 'active btn-processing' : ''}"
             data-action="toggle-record"
-            aria-label="${state.recording ? 'Stop voice note recording' : 'Record voice note'}"
+            ${state.transcribing ? 'disabled' : ''}
+            aria-pressed="${state.recording ? 'true' : 'false'}"
+            aria-label="${state.recording ? 'Stop voice recording' : 'Record bilingual voice note'}"
           >
-            ${icon(state.recording ? 'stop' : 'mic', 17)}
-            <span>${state.recording ? 'Stop' : 'Voice'}</span>
+            ${state.transcribing ? icon('loader', 17, 'spin') : icon(state.recording ? 'stop' : 'mic', 17)}
+            <span>${voiceLabel}</span>
           </button>
           <button
             type="button"
             class="icon-btn tactile"
             data-action="pick-file"
-            ${state.recording ? 'disabled' : ''}
-            aria-label="Upload audio, video, or screenshot"
+            ${state.recording || state.transcribing ? 'disabled' : ''}
+            aria-label="Open gallery for video or screenshot"
           >
             ${icon('clip', 17)}
-            <span>Clip</span>
+            <span>Gallery</span>
           </button>
-          <input id="clip-file-input" type="file" accept="audio/*,video/*,image/*" hidden />
+          <input id="clip-file-input" type="file" accept="image/*,video/*" hidden />
         </div>
         <button
           type="button"
-          class="primary-btn tactile"
+          class="primary-btn tactile ${state.busy ? 'btn-processing' : ''}"
           data-action="submit-decode"
           ${canDecode ? '' : 'disabled'}
         >
-          ${state.busy ? `${icon('loader', 17, 'spin')}<span>Decoding...</span>` : `<span>Decode</span>${icon('arrowRight', 17)}`}
+          ${state.busy ? `${icon('loader', 17, 'spin')}<span>${esc(decodeLabel)}</span>` : `<span>Decode</span>${icon('arrowRight', 17)}`}
         </button>
       </div>
     </section>`;
+}
+
+// ===== THIN BOTTOM ERROR BAR =====
+export function renderErrorBar(state) {
+  if (!state.error) return '';
+  const copied = state.copiedId === 'error-log';
+  return `
+    <div class="error-log-bar" role="alert">
+      <div class="error-log-msg">
+        ${icon('alert', 15)}
+        <span>${esc(state.error)}</span>
+      </div>
+      <div class="error-log-actions">
+        <button
+          type="button"
+          class="error-log-btn tactile"
+          data-copy-id="error-log"
+          data-copy-text="${esc(state.error)}"
+          aria-label="Copy error log"
+          title="Copy error log"
+        >
+          ${icon(copied ? 'check' : 'copy', 13)}
+          <span>${copied ? 'Copied' : 'Copy'}</span>
+        </button>
+        <button
+          type="button"
+          class="error-log-btn tactile"
+          data-action="dismiss-error"
+          aria-label="Dismiss error"
+        >
+          ${icon('x', 13)}
+        </button>
+      </div>
+    </div>`;
 }
 
 // ===== SETTINGS MODAL =====
@@ -239,43 +305,58 @@ export function renderSettingsModal(state) {
             <div class="setting-label">Calm / Low-Stim Mode</div>
             <div class="setting-hint">Removes motion and shadows for quiet focus.</div>
           </div>
-          <button type="button" class="icon-btn tactile ${state.calmMode ? 'active' : ''}" data-action="toggle-calm">
+          <button
+            type="button"
+            class="icon-btn tactile ${state.calmMode ? 'active' : ''}"
+            data-action="toggle-calm"
+            aria-pressed="${state.calmMode ? 'true' : 'false'}"
+          >
             ${icon('calm', 16)}<span>${state.calmMode ? 'On' : 'Off'}</span>
           </button>
         </div>
         <div class="setting-row">
           <div>
             <div class="setting-label">Appearance</div>
-            <div class="setting-hint">High-legibility light or dark palette.</div>
+            <div class="setting-hint">Shows active theme — tap to switch.</div>
           </div>
-          <button type="button" class="icon-btn tactile" data-action="toggle-dark">
-            ${icon(state.darkMode ? 'sun' : 'moon', 16)}<span>${state.darkMode ? 'Light' : 'Dark'}</span>
+          <button
+            type="button"
+            class="icon-btn tactile active"
+            data-action="toggle-dark"
+            aria-label="Current theme is ${state.darkMode ? 'Dark' : 'Light'}, tap to switch"
+          >
+            ${icon(state.darkMode ? 'moon' : 'sun', 16)}<span>${state.darkMode ? 'Dark' : 'Light'}</span>
           </button>
         </div>
         <div class="setting-row">
           <div>
             <div class="setting-label">Reasoning Depth</div>
-            <div class="setting-hint">Fast (Low) for instant cards; Deep (Medium) for layered sarcasm.</div>
+            <div class="setting-hint">Fast for quick cards; Deep for layered sarcasm.</div>
           </div>
           <div style="display:flex;gap:6px">
-            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'low' ? 'active' : ''}" data-depth="low">Low</button>
-            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}" data-depth="medium">Med</button>
+            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'low' ? 'active' : ''}" data-depth="low">Fast</button>
+            <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}" data-depth="medium">Deep</button>
           </div>
-        </div>
-        <div class="status-banner info" style="align-items:center">
-          ${icon('shield', 18)}
-          <span><strong>Zero raw media stored.</strong> Voice notes and clips are decoded in transit and discarded immediately.</span>
         </div>
         <div>
-          <label for="byok-input" class="setting-label" style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-            ${icon('key', 15)}<span>Optional Personal API Key (Session Only)</span>
-          </label>
-          <div class="setting-hint" style="margin-bottom:8px">
-            ${state.serverKeyActive ? 'A server key is active. Override only if testing with your own key.' : 'No server key detected yet. Paste a key here (kept only in browser RAM) to decode custom clips.'}
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+            <label for="byok-input" class="setting-label" style="display:flex;align-items:center;gap:6px">
+              ${icon('key', 15)}<span>Personal Gemini API Key</span>
+            </label>
+            ${
+              state.hasLocalKey
+                ? `<button type="button" class="icon-btn tactile" style="min-height:32px;font-size:0.76rem;padding:0 8px" data-action="clear-byok">${icon('trash', 13)}<span>Clear</span></button>`
+                : ''
+            }
           </div>
-          <div style="display:flex;gap:8px">
-            <input id="byok-input" type="password" class="composer-note" style="margin-top:0;flex:1" placeholder="AIza..." value="${esc(state.byokDraft)}" />
-            <button type="button" class="primary-btn tactile" data-action="save-byok">Apply</button>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <input id="byok-input" type="password" class="composer-note" style="margin-top:0;flex:1" placeholder="Paste your private API key here" value="${esc(state.byokDraft)}" />
+            <button type="button" class="primary-btn tactile" data-action="save-byok">Save</button>
+          </div>
+          <div class="security-badges" aria-label="API key privacy guarantees">
+            <span class="sec-badge">${icon('lock', 12)}<span>Saved Locally</span></span>
+            <span class="sec-badge">${icon('shield', 12)}<span>Private</span></span>
+            <span class="sec-badge">${icon('eye', 12)}<span>No Cloud</span></span>
           </div>
         </div>
       </div>

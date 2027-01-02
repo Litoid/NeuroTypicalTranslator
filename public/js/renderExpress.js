@@ -2,7 +2,7 @@
 
 import { esc, icon } from './icons.js';
 
-// ===== THERMOMETER & PERSONA METADATA =====
+// ===== THERMOMETER & REHEARSE BADGE METADATA =====
 const THERMOMETER_STEPS = Object.freeze([
   { level: 1, short: 'Calm', label: 'Calm & Steady', hint: 'Balanced bandwidth' },
   { level: 2, short: 'Mild', label: 'Mild Friction', hint: 'Slight tension' },
@@ -11,26 +11,21 @@ const THERMOMETER_STEPS = Object.freeze([
   { level: 5, short: 'Critical', label: 'Near Shutdown / Meltdown', hint: '1-sentence exit' },
 ]);
 
-const REHEARSE_PERSONAS = Object.freeze([
-  { id: 'coworker', label: 'Coworker', iconName: 'work' },
-  { id: 'manager', label: 'Manager', iconName: 'shield' },
-  { id: 'partner', label: 'Partner', iconName: 'partner' },
-  { id: 'friend', label: 'Friend', iconName: 'friends' },
-]);
+function getRehearseBadgeState(rh) {
+  if (rh.retryHint) return { label: rh.retryHint, cls: 'live-status-pill active', spin: true, iconName: 'loader' };
+  if (rh.status === 'connecting') return { label: 'Connecting...', cls: 'live-status-pill active', spin: true, iconName: 'loader' };
+  if (rh.status === 'reconnecting') return { label: 'Reconnecting...', cls: 'live-status-pill active', spin: true, iconName: 'loader' };
+  if (rh.status === 'decoding') return { label: 'Coaching...', cls: 'live-status-pill active', spin: true, iconName: 'loader' };
+  if (rh.active && rh.muted) return { label: 'Muted', cls: 'live-status-pill', spin: false, iconName: 'micOff' };
+  if (rh.active) return { label: 'Live', cls: 'live-status-pill active', spin: false, iconName: 'live' };
+  if (rh.status === 'error') return { label: 'Paused', cls: '', spin: false, iconName: 'alert' };
+  return { label: 'Voice Practice', cls: '', spin: false, iconName: 'radio' };
+}
 
-const REHEARSE_STATUS_LABELS = Object.freeze({
-  idle: 'Ready to practice out loud',
-  connecting: 'Connecting voice role-play...',
-  listening: 'Role-play active — speak your turn',
-  decoding: 'Generating calm post-turn feedback...',
-  reconnecting: 'Reconnecting session...',
-  disconnected: 'Rehearsal paused',
-  error: 'Rehearsal error',
-});
-
-// ===== STARTER STRIP =====
-function renderExpressDemoStrip(state) {
-  const demos = state.express.demos || [];
+// ===== PRACTICE DROPDOWN DRAWER =====
+function renderExpressPracticeDrawer(state) {
+  if (!state.express.practiceOpen) return '';
+  const demos = (state.express.demos || []).slice(0, 3);
   if (!demos.length) return '';
 
   const items = demos
@@ -50,16 +45,13 @@ function renderExpressDemoStrip(state) {
     .join('');
 
   return `
-    <section class="panel" aria-label="Express starter scenarios">
-      <div class="panel-header">
-        <h2 class="panel-title">${icon('express', 17)}<span>Try a Real-Life Need</span></h2>
-        <span class="meta-pill">1-Tap Phrasings</span>
-      </div>
+    <div class="training-drawer" aria-label="Express practice scenarios">
+      <p class="training-hint">Pick a scenario to pre-fill below, review or edit it, then tap 3 Phrasings.</p>
       <div class="express-demo-grid">${items}</div>
-    </section>`;
+    </div>`;
 }
 
-// ===== EMOTIONAL THERMOMETER =====
+// ===== EMOTIONAL THERMOMETER (BLUE -> YELLOW -> RED GRADIENT) =====
 function renderThermometerSelector(level) {
   const activeStep = THERMOMETER_STEPS[level - 1] || THERMOMETER_STEPS[2];
   const buttons = THERMOMETER_STEPS.map(
@@ -77,57 +69,83 @@ function renderThermometerSelector(level) {
   ).join('');
 
   return `
-    <div class="therm-box" role="group" aria-label="Attwood Emotional Thermometer 1 to 5">
+    <div class="therm-box" style="margin-top:0" role="group" aria-label="Emotional Thermometer 1 to 5">
       <div class="therm-head">
         <span class="section-kicker" style="margin:0">${icon('thermometer', 14)}Emotional Thermometer (1–5)</span>
         <span class="therm-badge level-${activeStep.level}">${activeStep.level}/5 · ${esc(activeStep.label)}</span>
       </div>
+      <div class="therm-gradient-bar" aria-hidden="true"></div>
       <div class="therm-grid">${buttons}</div>
-      <p class="therm-hint">${esc(activeStep.hint)} — phrasing length adapts automatically to your load.</p>
+      <p class="therm-hint">${esc(activeStep.hint)}</p>
     </div>`;
 }
 
 // ===== EXPRESS COMPOSER =====
 function renderExpressComposer(state) {
   const ex = state.express;
-  const canSubmit = !ex.busy && ex.rawThought.trim().length > 0;
+  const canSubmit = !ex.busy && !ex.recording && !ex.transcribing && ex.rawThought.trim().length > 0;
+  const voiceLabel = ex.transcribing
+    ? 'Transcribing...'
+    : ex.recording
+      ? 'Stop'
+      : 'Voice';
+  const submitLabel = ex.retryHint || 'Translating...';
 
   return `
-    <section class="panel" aria-label="Express raw thought composer">
+    <section class="panel composer-panel" aria-label="Express raw thought composer">
+      <div class="composer-top-row">
+        <label for="express-text" class="composer-label">What do you want to say?</label>
+        <button
+          type="button"
+          class="icon-btn tactile training-toggle-btn ${ex.practiceOpen ? 'active' : ''}"
+          data-action="toggle-express-practice"
+          aria-expanded="${ex.practiceOpen ? 'true' : 'false'}"
+        >
+          ${icon('shuffle', 15)}
+          <span>Practice</span>
+          ${icon(ex.practiceOpen ? 'chevUp' : 'chevDown', 15)}
+        </button>
+      </div>
+      ${renderExpressPracticeDrawer(state)}
+      ${renderThermometerSelector(ex.thermometerLevel)}
       <textarea
         id="express-text"
         class="composer-textarea"
-        placeholder="Type your raw literal thought, boundary, or sensory need (e.g., 'This meeting is too loud and I need 20 minutes')..."
+        placeholder="Say or type your raw thought in English, Spanish, or both (e.g., &ldquo;This room is too loud and I need 20 minutes to reset&rdquo;)..."
         aria-label="Raw literal thought or sensory state"
       >${esc(ex.rawThought)}</textarea>
-      <input
-        id="express-note"
-        class="composer-note"
-        type="text"
-        value="${esc(ex.contextNote)}"
-        placeholder="Optional context (e.g., Slack to manager)"
-        aria-label="Optional context note"
-      />
-      ${renderThermometerSelector(ex.thermometerLevel)}
       <div class="composer-actions">
+        <div class="media-toolbar">
+          <button
+            type="button"
+            class="icon-btn tactile ${ex.recording || ex.transcribing ? 'active btn-processing' : ''}"
+            data-action="toggle-express-voice"
+            ${ex.transcribing ? 'disabled' : ''}
+            aria-pressed="${ex.recording ? 'true' : 'false'}"
+            aria-label="${ex.recording ? 'Stop voice recording' : 'Record bilingual voice note'}"
+          >
+            ${ex.transcribing ? icon('loader', 16, 'spin') : icon(ex.recording ? 'stop' : 'mic', 16)}
+            <span>${voiceLabel}</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn tactile ${ex.rehearse.open ? 'active' : ''}"
+            data-action="toggle-rehearse-drawer"
+            aria-expanded="${ex.rehearse.open ? 'true' : 'false'}"
+          >
+            ${icon('headphones', 16)}
+            <span>Rehearse</span>
+          </button>
+        </div>
         <button
           type="button"
-          class="icon-btn tactile ${ex.rehearse.open ? 'active' : ''}"
-          data-action="toggle-rehearse-drawer"
-          aria-expanded="${ex.rehearse.open ? 'true' : 'false'}"
-        >
-          ${icon('mic', 16)}
-          <span>Rehearse Out Loud</span>
-        </button>
-        <button
-          type="button"
-          class="primary-btn tactile"
+          class="primary-btn tactile ${ex.busy ? 'btn-processing' : ''}"
           data-action="submit-express"
           ${canSubmit ? '' : 'disabled'}
         >
           ${
             ex.busy
-              ? `${icon('loader', 17, 'spin')}<span>Translating...</span>`
+              ? `${icon('loader', 17, 'spin')}<span>${esc(submitLabel)}</span>`
               : `<span>3 Phrasings</span>${icon('arrowRight', 17)}`
           }
         </button>
@@ -222,26 +240,13 @@ function renderExpressCard(card, copiedId, savedKeys = {}) {
     </article>`;
 }
 
-// ===== REHEARSE OUT LOUD PANEL =====
+// ===== REHEARSE OUT LOUD PANEL (USES ACTIVE TOP-BAR CONTEXT PRESET) =====
 function renderRehearsePanel(state) {
   const rh = state.express.rehearse;
   if (!rh.open) return '';
 
-  const isConnecting = rh.status === 'connecting';
-  const statusLabel = REHEARSE_STATUS_LABELS[rh.status] || REHEARSE_STATUS_LABELS.idle;
-
-  const personasHtml = REHEARSE_PERSONAS.map(
-    (p) => `
-      <button
-        type="button"
-        class="preset-pill tactile ${rh.persona === p.id ? 'active' : ''}"
-        data-rehearse-persona="${p.id}"
-        ${rh.active ? 'disabled' : ''}
-      >
-        ${icon(p.iconName, 14)}
-        <span>${p.label}</span>
-      </button>`,
-  ).join('');
+  const isConnecting = rh.status === 'connecting' || rh.status === 'reconnecting';
+  const badge = getRehearseBadgeState(rh);
 
   const transcriptHtml = rh.transcriptLines.length
     ? `
@@ -291,43 +296,52 @@ function renderRehearsePanel(state) {
   return `
     <section class="panel rehearse-panel" aria-label="Rehearse Out Loud voice role-play">
       <div class="panel-header" style="margin-bottom:0">
-        <h2 class="panel-title">${icon('headphones', 17)}<span>Rehearse Out Loud (Gemini Live)</span></h2>
-        <span class="meta-pill ${rh.active ? 'live-status-pill active' : ''}">${rh.active ? 'Live Role-Play' : 'Optional'}</span>
+        <h2 class="panel-title">${icon('headphones', 17)}<span>Rehearse Out Loud</span></h2>
+        <span class="meta-pill ${badge.cls}" style="display:inline-flex;align-items:center;gap:5px">
+          ${icon(badge.iconName, 13, badge.spin ? 'spin' : '')}
+          <span>${esc(badge.label)}</span>
+        </span>
       </div>
-      <div class="live-privacy-note">
-        ${icon('shield', 16)}
-        <span>Practice saying your phrasing aloud. AI plays your chosen role via WebRTC (<code>store: false</code>) and gives calm, concrete feedback after each turn.</span>
-      </div>
-      <div class="rehearse-persona-row" role="group" aria-label="Role-play persona">${personasHtml}</div>
       ${rh.targetScript ? `<div class="literal-box"><p class="section-kicker" style="margin-bottom:4px">Practicing script</p><p class="literal-quote">“${esc(rh.targetScript)}”</p></div>` : ''}
-      <p class="live-status-text">${isConnecting ? icon('loader', 15, 'spin') : icon('radio', 15)}<span>${esc(statusLabel)}</span></p>
       <div class="rehearse-controls">
         <button
           type="button"
-          class="primary-btn tactile ${rh.active ? 'live-main-btn danger' : ''}"
+          class="primary-btn tactile ${rh.active ? 'live-main-btn danger' : ''} ${isConnecting ? 'btn-processing' : ''}"
           data-action="rehearse-toggle"
           ${isConnecting ? 'disabled' : ''}
         >
-          ${rh.active ? `${icon('stop', 17)}<span>End Rehearsal</span>` : `${icon('mic', 17)}<span>Start Voice Rehearsal</span>`}
+          ${
+            isConnecting
+              ? `${icon('loader', 17, 'spin')}<span>Connecting...</span>`
+              : rh.active
+                ? `${icon('stop', 17)}<span>End</span>`
+                : `${icon('mic', 17)}<span>Start</span>`
+          }
         </button>
         <button
           type="button"
-          class="icon-btn tactile"
+          class="icon-btn tactile ${rh.muted ? 'active' : ''}"
           data-action="rehearse-mute"
           ${rh.active ? '' : 'disabled'}
+          aria-label="${rh.muted ? 'Unmute microphone' : 'Mute microphone'}"
+          title="${rh.muted ? 'Mic Muted' : 'Mic On'}"
         >
-          ${icon(rh.muted ? 'micOff' : 'mic', 16)}
-          <span>${rh.muted ? 'Unmute' : 'Mute'}</span>
+          ${icon(rh.muted ? 'micOff' : 'mic', 18)}
         </button>
-        <button
-          type="button"
-          class="icon-btn tactile"
-          data-action="rehearse-feedback-now"
-          ${rh.active ? '' : 'disabled'}
-        >
-          ${icon('sparkles', 16)}
-          <span>Feedback</span>
-        </button>
+        ${
+          rh.active
+            ? `
+          <button
+            type="button"
+            class="icon-btn tactile ${rh.status === 'decoding' ? 'btn-processing' : ''}"
+            data-action="rehearse-feedback-now"
+            aria-label="Get coaching tips on your last turn"
+          >
+            ${rh.status === 'decoding' ? icon('loader', 15, 'spin') : icon('sparkles', 16)}
+            <span>Coach</span>
+          </button>`
+            : ''
+        }
       </div>
       ${transcriptHtml}
       ${historyPills}
@@ -337,17 +351,12 @@ function renderRehearsePanel(state) {
 
 // ===== MAIN EXPRESS VIEW =====
 export function renderExpressView(state) {
-  const errorBanner = state.error
-    ? `<div class="status-banner error" role="alert">${icon('alert', 18)}<span>${esc(state.error)}</span></div>`
-    : '';
   const noticeBanner = state.notice
     ? `<div class="status-banner info" role="status">${icon('info', 18)}<span>${esc(state.notice)}</span></div>`
     : '';
 
   return `
-    ${renderExpressDemoStrip(state)}
     ${renderExpressComposer(state)}
-    ${errorBanner}
     ${noticeBanner}
     ${renderRehearsePanel(state)}
     ${renderExpressCard(state.express.card, state.copiedId, state.saved?.savedKeys)}

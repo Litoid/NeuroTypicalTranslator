@@ -1,7 +1,7 @@
 {
   "name": "NeuroTypicalTranslator",
   "short_name": "NT Translator",
-  "description": "Plain-language subtext, clarifying questions, and response options grounded in Dr. Tony Attwood's pragmatic communication framework.",
+  "description": "Plain-language subtext, clarifying questions, response options, and psychology-based communication tips.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

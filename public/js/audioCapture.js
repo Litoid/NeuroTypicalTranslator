@@ -84,9 +84,33 @@ export async function startVoiceNoteRecording() {
   };
 }
 
-// ===== DEMO CLIP AUDIO PLAYER =====
-export function speakDemoScenario(scenario, onEnd) {
+// ===== DEMO CLIP AUDIO PLAYER (EXPRESSIVE GEMINI TTS + FALLBACK) =====
+let activeAudioEl = null;
+let activeAudioUrl = null;
+let activeTtsAbort = null;
+
+export function stopDemoSpeech() {
+  if (activeTtsAbort) {
+    activeTtsAbort.abort();
+    activeTtsAbort = null;
+  }
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl.src = '';
+    activeAudioEl = null;
+  }
+  if (activeAudioUrl) {
+    URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function speakWithBrowserFallback(scenario, onEnd) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onEnd?.();
     return false;
   }
   window.speechSynthesis.cancel();
@@ -99,8 +123,48 @@ export function speakDemoScenario(scenario, onEnd) {
   return true;
 }
 
-export function stopDemoSpeech() {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+export async function speakDemoScenario(scenario, { synthesizeSpeech, onEnd, muted = false } = {}) {
+  stopDemoSpeech();
+  if (muted) {
+    onEnd?.();
+    return false;
   }
+
+  if (typeof synthesizeSpeech === 'function') {
+    const controller = new AbortController();
+    activeTtsAbort = controller;
+    try {
+      const wavBlob = await synthesizeSpeech(
+        {
+          text: scenario.quote,
+          deliveryNote: scenario.deliveryNote || '',
+          speakerRole: scenario.speakerRole || '',
+          voiceName: scenario.voiceName || '',
+        },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return false;
+      activeTtsAbort = null;
+
+      const url = URL.createObjectURL(wavBlob);
+      activeAudioUrl = url;
+      const audio = new Audio(url);
+      activeAudioEl = audio;
+      audio.onended = () => {
+        stopDemoSpeech();
+        onEnd?.();
+      };
+      audio.onerror = () => {
+        stopDemoSpeech();
+        speakWithBrowserFallback(scenario, onEnd);
+      };
+      await audio.play();
+      return true;
+    } catch (err) {
+      if (err?.name === 'AbortError') return false;
+      activeTtsAbort = null;
+    }
+  }
+
+  return speakWithBrowserFallback(scenario, onEnd);
 }

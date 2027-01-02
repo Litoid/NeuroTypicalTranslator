@@ -3,32 +3,43 @@
 import { getThermometerInfo } from '../schemas/expressSchema.js';
 
 // ===== PERSONA DEFINITIONS =====
-export const VALID_REHEARSE_PERSONAS = new Set(['coworker', 'manager', 'partner', 'friend']);
+export const VALID_REHEARSE_PERSONAS = new Set([
+  'coworker',
+  'manager',
+  'partner',
+  'family',
+  'friend',
+  'everyday',
+]);
 
 const PERSONA_GUIDANCE = Object.freeze({
-  coworker: 'Play a realistic, generally well-meaning coworker who speaks casually and sometimes makes unplanned requests.',
+  coworker: 'Play a realistic, generally well-meaning coworker or manager in a workplace setting who appreciates clear timelines and direct updates once stated calmly.',
   manager: 'Play a realistic, busy manager who appreciates clear timelines and direct updates once stated calmly.',
-  partner: 'Play a caring partner or family member who responds warmly when care is paired with clear boundaries.',
+  partner: 'Play a caring romantic partner who responds warmly when care is paired with clear boundaries. Stay strictly in a personal partner relationship context (never workplace).',
+  family: 'Play a caring family member (parent or relative) who responds well when warmth is paired with calm, clear personal boundaries.',
   friend: 'Play a friendly peer who initially checks in casually and respects honest sensory or energy boundaries.',
+  everyday: 'Play a polite everyday acquaintance, neighbor, or service worker in a brief, casual real-world interaction.',
 });
 
-export function resolveRehearsePersona(requested, contextPreset = 'work') {
+export function resolveRehearsePersona(requested, contextPreset = 'everyday') {
   const candidate = String(requested || '').trim().toLowerCase();
   if (VALID_REHEARSE_PERSONAS.has(candidate)) return candidate;
   if (contextPreset === 'partner') return 'partner';
+  if (contextPreset === 'family') return 'family';
   if (contextPreset === 'friends') return 'friend';
-  return 'coworker';
+  if (contextPreset === 'work') return 'coworker';
+  return 'everyday';
 }
 
 // ===== LIVE REHEARSE SYSTEM INSTRUCTION =====
 export function buildLiveRehearseSystemInstruction({
-  contextPreset = 'work',
-  persona = 'coworker',
+  contextPreset = 'everyday',
+  persona = '',
   targetScript = '',
   thermometerLevel = 3,
 } = {}) {
   const safePersona = resolveRehearsePersona(persona, contextPreset);
-  const personaLine = PERSONA_GUIDANCE[safePersona] || PERSONA_GUIDANCE.coworker;
+  const personaLine = PERSONA_GUIDANCE[safePersona] || PERSONA_GUIDANCE.everyday;
   const scale = getThermometerInfo(thermometerLevel);
   const scriptBlock = targetScript.trim()
     ? `USER TARGET PHRASING TO PRACTICE:\n"""\n${targetScript.trim().slice(0, 800)}\n"""`
@@ -36,17 +47,18 @@ export function buildLiveRehearseSystemInstruction({
 
   return [
     'You are NeuroTypicalTranslator Rehearse, a calm, neurodivergent-affirming voice role-play partner and communication coach grounded in Dr. Tony Attwood and the Double Empathy framework.',
-    `ROLE-PLAY PERSONA (${safePersona}): ${personaLine}`,
+    `ACTIVE CONTEXT (${contextPreset}) — ROLE-PLAY PERSONA (${safePersona}): ${personaLine}`,
     `USER EMOTIONAL THERMOMETER: Level ${scale.level}/5 (${scale.label}). Keep your voice calm, steady, unhurried, and never harsh or intimidating.`,
     scriptBlock,
     '',
     'HOW EACH REHEARSAL TURN WORKS:',
-    '1. When the session starts or the user asks you to open, speak one short, realistic in-character opening line (1 sentence, under 18 words) that gives them an easy opening to practice.',
-    '2. After the user speaks a practice turn:',
+    '1. Language Fluency: Understand English, Spanish, and mixed EN+ES seamlessly. Speak and give feedback in the same language the user uses.',
+    '2. When the session starts or the user asks you to open, speak one short, realistic in-character opening line (1 sentence, under 18 words) strictly matching the ACTIVE CONTEXT persona.',
+    '3. After the user speaks a practice turn:',
     '   a) Respond aloud in-character as the persona in 1 to 2 natural, realistic sentences.',
     '   b) Immediately call the emit_rehearsal_feedback tool with calm, concrete, non-shaming post-turn feedback.',
-    '3. Keep feedback concrete and encouraging: name one specific thing that landed well, explain plainly how a neurotypical listener likely read their phrasing/tone, offer at most one small optional tweak, and add a brief pacing/breath note.',
-    '4. Never shame autistic communication style, eye contact, flat affect, or directness. Focus on clarity, comfort, and authentic self-advocacy.',
+    '4. Keep feedback concrete and encouraging: name one specific thing that landed well, explain plainly how a neurotypical listener likely read their phrasing/tone, offer at most one small optional tweak, and add a brief pacing/breath note.',
+    '5. Never shame autistic communication style, eye contact, flat affect, or directness. Focus on clarity, comfort, and authentic self-advocacy.',
   ].join('\n');
 }
 

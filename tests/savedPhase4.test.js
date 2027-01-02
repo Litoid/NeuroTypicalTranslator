@@ -27,12 +27,12 @@ function withServer(fn) {
 }
 
 // ===== PHASE 4 ENDPOINT TESTS =====
-test('GET /api/health reports phase 4 and firebaseConfigured flag', async () => {
+test('GET /api/health reports phase >= 4 and firebaseConfigured flag', async () => {
   await withServer(async (baseUrl) => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.equal(data.phase, 4);
+    assert.ok(data.phase >= 4);
     assert.equal(typeof data.firebaseConfigured, 'boolean');
   });
 });

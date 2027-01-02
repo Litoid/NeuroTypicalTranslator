@@ -86,7 +86,9 @@
 /* ===== CONTEXT PRESET BAR ===== */
 .context-row {
   display: flex;
-  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: 2px;
@@ -207,6 +209,18 @@
   .icon-btn {
     min-width: 38px;
     padding: 0 7px;
+  }
+
+  .context-row {
+    justify-content: safe center;
+    gap: 4px;
+  }
+
+  .preset-pill {
+    min-height: 34px;
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    gap: 3px;
   }
 }
 
