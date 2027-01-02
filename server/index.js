@@ -14,6 +14,7 @@ import { handleGenerateScenariosRequest } from './routes/scenarios.js';
 import { handleTranscribeRequest } from './routes/transcribe.js';
 import { handleTtsRequest } from './routes/tts.js';
 import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
+import { getBrainStats } from './services/psychologyBrain.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -53,7 +54,7 @@ export function createRequestHandler(options = {}) {
       return sendJson(res, 200, {
         ok: true,
         service: 'neurotypical-translator',
-        phase: 5,
+        phase: 6,
         models: {
           decode: MODELS.DECODE,
           express: MODELS.EXPRESS,
@@ -64,6 +65,7 @@ export function createRequestHandler(options = {}) {
         apiKeyConfigured: source !== 'none',
         apiKeySource: source,
         firebaseConfigured: Boolean(fbConfig),
+        brain: getBrainStats(),
       });
     }
 
