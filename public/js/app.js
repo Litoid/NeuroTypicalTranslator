@@ -21,6 +21,7 @@ import { renderLiveView } from './renderLive.js';
 import { renderSavedView } from './renderSaved.js';
 import {
   renderDecodeComposer,
+  renderErrorBar,
   renderModeDock,
   renderSettingsModal,
   renderTopBar,
@@ -30,7 +31,7 @@ import { createInitialSavedState, createSavedController } from './savedControlle
 // ===== STATE =====
 const state = {
   activeMode: 'decode',
-  contextPreset: 'work',
+  contextPreset: 'everyday',
   thinkingDepth: 'low',
   soundMuted: false,
   calmMode: false,
@@ -93,9 +94,6 @@ function syncDocumentAttributes() {
 function render() {
   syncDocumentAttributes();
 
-  const errorBanner = state.error
-    ? `<div class="status-banner error" role="alert">${icon('alert', 18)}<span>${esc(state.error)}</span></div>`
-    : '';
   const noticeBanner = state.notice
     ? `<div class="status-banner info" role="status">${icon('info', 18)}<span>${esc(state.notice)}</span></div>`
     : '';
@@ -104,7 +102,6 @@ function render() {
     state.activeMode === 'decode'
       ? `
         ${renderDecodeComposer(state)}
-        ${errorBanner}
         ${noticeBanner}
         ${renderTranslationCard(state.card, {
           activeTab: state.cardTab,
@@ -125,6 +122,7 @@ function render() {
         ${renderModeDock(state.activeMode)}
         <main class="main-column">${mainHtml}</main>
       </div>
+      ${renderErrorBar(state)}
       ${renderSettingsModal(state)}
     </div>`;
 
@@ -196,7 +194,11 @@ root.addEventListener('click', async (event) => {
   }
 
   if (target.dataset.mode) {
+    if (state.activeMode === 'decode' && target.dataset.mode !== 'decode') {
+      decodeCtrl.stopDictation();
+    }
     if (state.activeMode === 'express' && target.dataset.mode !== 'express') {
+      expressCtrl.stopExpressDictation();
       void expressCtrl.stopRehearsal();
     }
     if (state.activeMode !== target.dataset.mode) {
@@ -302,8 +304,12 @@ root.addEventListener('click', async (event) => {
       state.media = null;
       render();
       break;
+    case 'dismiss-error':
+      state.error = null;
+      render();
+      break;
     case 'toggle-record':
-      void decodeCtrl.handleToggleRecord();
+      decodeCtrl.handleToggleRecord();
       break;
     case 'submit-decode':
       void decodeCtrl.runDecode({

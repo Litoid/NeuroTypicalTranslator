@@ -1,4 +1,4 @@
-// made by alienGraphs | Decode, voice-note recording, expressive TTS, and AI training scenario controller
+// made by alienGraphs | Decode, live voice dictation, expressive TTS, and AI training scenario controller
 
 import {
   decodeInput,
@@ -6,17 +6,24 @@ import {
   getSessionApiKey,
   synthesizeSpeech,
 } from './api.js';
-import {
-  speakDemoScenario,
-  startVoiceNoteRecording,
-  stopDemoSpeech,
-} from './audioCapture.js';
+import { speakDemoScenario, stopDemoSpeech } from './audioCapture.js';
+import { startVoiceDictation } from './voiceDictation.js';
 
 // ===== CONTROLLER FACTORY =====
 export function createDecodeController({ state, render, onEnsureSoundOn }) {
-  let activeRecorder = null;
+  let activeDictation = null;
+
+  function stopDictation() {
+    if (activeDictation) {
+      const current = activeDictation;
+      activeDictation = null;
+      current.stop();
+    }
+    state.recording = false;
+  }
 
   async function runDecode({ quoteText, noteText, preset, demoId, attached }) {
+    stopDictation();
     state.busy = true;
     state.error = null;
     state.notice = null;
@@ -74,28 +81,44 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
     }
   }
 
-  async function handleToggleRecord() {
+  function handleToggleRecord() {
     state.error = null;
-    if (state.recording && activeRecorder) {
-      try {
-        state.media = await activeRecorder.stop();
-      } catch (err) {
-        state.error = err.message || 'Recording failed.';
-      } finally {
-        activeRecorder = null;
-        state.recording = false;
-        render();
-      }
+    if (state.recording && activeDictation) {
+      stopDictation();
+      render();
       return;
     }
 
-    try {
-      activeRecorder = await startVoiceNoteRecording();
+    const session = startVoiceDictation({
+      initialText: state.text,
+      onUpdate: (nextText) => {
+        state.text = nextText;
+        state.selectedDemoId = null;
+        const textEl = document.getElementById('decode-text');
+        if (textEl) {
+          textEl.value = nextText;
+          const btn = document.querySelector('[data-action="submit-decode"]');
+          if (btn) btn.disabled = state.busy || (!nextText.trim() && !state.media);
+        }
+      },
+      onEnd: () => {
+        activeDictation = null;
+        state.recording = false;
+        render();
+      },
+      onError: (msg) => {
+        activeDictation = null;
+        state.recording = false;
+        state.error = msg;
+        render();
+      },
+    });
+
+    if (session) {
+      activeDictation = session;
       state.recording = true;
-    } catch (err) {
-      state.error = err.message || 'Could not access microphone.';
+      render();
     }
-    render();
   }
 
   async function handlePlayDemo(demoId) {
@@ -130,7 +153,7 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
       state.playingDemoId = demoId;
     } else {
       state.playingDemoId = null;
-      state.notice = 'Voice playback is unavailable here; tap Try to decode.';
+      state.notice = 'Voice playback is unavailable here; tap Try to fill the scene.';
     }
     render();
   }
@@ -139,20 +162,16 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
     const demo = state.demos.find((d) => d.id === demoId);
     if (!demo) return;
     stopDemoSpeech();
+    stopDictation();
     state.playingDemoId = null;
     state.loadingAudioId = null;
-    state.selectedDemoId = demo.id;
+    state.selectedDemoId = demo.generated ? null : demo.id;
     state.contextPreset = demo.contextPreset || state.contextPreset;
     state.text = demo.sceneNarrative || demo.quote;
     state.media = null;
     state.trainingOpen = false;
-    void runDecode({
-      quoteText: state.text,
-      noteText: `${demo.speakerRole || ''}. ${demo.deliveryNote || ''}`.trim(),
-      preset: state.contextPreset,
-      demoId: demo.generated ? undefined : demo.id,
-      attached: null,
-    });
+    state.error = null;
+    render();
   }
 
   function stopAudio() {
@@ -168,5 +187,6 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
     handlePlayDemo,
     handleDecodeDemo,
     stopAudio,
+    stopDictation,
   };
 }

@@ -4,10 +4,10 @@ import { esc, icon } from './icons.js';
 
 // ===== CONSTANTS =====
 const PRESETS = [
-  { id: 'work', label: 'Work', iconName: 'work' },
-  { id: 'partner', label: 'Partner', iconName: 'partner' },
-  { id: 'friends', label: 'Friends', iconName: 'friends' },
   { id: 'everyday', label: 'Everyday', iconName: 'everyday' },
+  { id: 'partner', label: 'Partner', iconName: 'partner' },
+  { id: 'friends', label: 'Family', iconName: 'friends' },
+  { id: 'work', label: 'Work', iconName: 'work' },
 ];
 
 const MODES = [
@@ -218,22 +218,22 @@ export function renderDecodeComposer(state) {
             class="icon-btn tactile ${state.recording ? 'active' : ''}"
             data-action="toggle-record"
             aria-pressed="${state.recording ? 'true' : 'false'}"
-            aria-label="${state.recording ? 'Stop voice note recording' : 'Record voice note'}"
+            aria-label="${state.recording ? 'Stop voice dictation' : 'Dictate with microphone'}"
           >
             ${icon(state.recording ? 'stop' : 'mic', 17)}
-            <span>${state.recording ? 'Stop' : 'Voice'}</span>
+            <span>${state.recording ? 'Listening...' : 'Voice'}</span>
           </button>
           <button
             type="button"
             class="icon-btn tactile"
             data-action="pick-file"
             ${state.recording ? 'disabled' : ''}
-            aria-label="Upload audio, video, or screenshot"
+            aria-label="Open gallery for video or screenshot"
           >
             ${icon('clip', 17)}
-            <span>Clip</span>
+            <span>Gallery</span>
           </button>
-          <input id="clip-file-input" type="file" accept="audio/*,video/*,image/*" hidden />
+          <input id="clip-file-input" type="file" accept="image/*,video/*" hidden />
         </div>
         <button
           type="button"
@@ -245,6 +245,40 @@ export function renderDecodeComposer(state) {
         </button>
       </div>
     </section>`;
+}
+
+// ===== THIN BOTTOM ERROR BAR =====
+export function renderErrorBar(state) {
+  if (!state.error) return '';
+  const copied = state.copiedId === 'error-log';
+  return `
+    <div class="error-log-bar" role="alert">
+      <div class="error-log-msg">
+        ${icon('alert', 15)}
+        <span>${esc(state.error)}</span>
+      </div>
+      <div class="error-log-actions">
+        <button
+          type="button"
+          class="error-log-btn tactile"
+          data-copy-id="error-log"
+          data-copy-text="${esc(state.error)}"
+          aria-label="Copy error log"
+          title="Copy error log"
+        >
+          ${icon(copied ? 'check' : 'copy', 13)}
+          <span>${copied ? 'Copied' : 'Copy'}</span>
+        </button>
+        <button
+          type="button"
+          class="error-log-btn tactile"
+          data-action="dismiss-error"
+          aria-label="Dismiss error"
+        >
+          ${icon('x', 13)}
+        </button>
+      </div>
+    </div>`;
 }
 
 // ===== SETTINGS MODAL =====
@@ -297,10 +331,6 @@ export function renderSettingsModal(state) {
             <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'medium' ? 'active' : ''}" data-depth="medium">Deep</button>
           </div>
         </div>
-        <div class="status-banner info" style="align-items:center">
-          ${icon('shield', 18)}
-          <span><strong>Zero raw media stored.</strong> Voice notes and clips are decoded in transit and discarded immediately.</span>
-        </div>
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
             <label for="byok-input" class="setting-label" style="display:flex;align-items:center;gap:6px">
@@ -312,11 +342,8 @@ export function renderSettingsModal(state) {
                 : ''
             }
           </div>
-          <div class="setting-hint" style="margin-bottom:8px">
-            Kept strictly on this device (browser local storage) — never uploaded to cloud/Firestore or exposed publicly.
-          </div>
-          <div style="display:flex;gap:8px">
-            <input id="byok-input" type="password" class="composer-note" style="margin-top:0;flex:1" placeholder="AIza..." value="${esc(state.byokDraft)}" />
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <input id="byok-input" type="password" class="composer-note" style="margin-top:0;flex:1" placeholder="Paste your private API key here" value="${esc(state.byokDraft)}" />
             <button type="button" class="primary-btn tactile" data-action="save-byok">Save</button>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
@@ -335,6 +362,11 @@ export function renderSettingsModal(state) {
                 ? `<button type="button" class="icon-btn tactile" style="min-height:36px;font-size:0.8rem" data-action="clear-byok">${icon('trash', 14)}<span>Clear</span></button>`
                 : ''
             }
+          </div>
+          <div class="security-badges" aria-label="API key privacy guarantees">
+            <span class="sec-badge">${icon('lock', 13)}<span>Local Device Only</span></span>
+            <span class="sec-badge">${icon('shield', 13)}<span>Never Public</span></span>
+            <span class="sec-badge">${icon('eye', 13)}<span>No One Sees It</span></span>
           </div>
         </div>
       </div>

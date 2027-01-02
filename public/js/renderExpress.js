@@ -28,9 +28,10 @@ const REHEARSE_STATUS_LABELS = Object.freeze({
   error: 'Rehearsal error',
 });
 
-// ===== STARTER STRIP =====
-function renderExpressDemoStrip(state) {
-  const demos = state.express.demos || [];
+// ===== PRACTICE DROPDOWN DRAWER =====
+function renderExpressPracticeDrawer(state) {
+  if (!state.express.practiceOpen) return '';
+  const demos = (state.express.demos || []).slice(0, 3);
   if (!demos.length) return '';
 
   const items = demos
@@ -50,16 +51,13 @@ function renderExpressDemoStrip(state) {
     .join('');
 
   return `
-    <section class="panel" aria-label="Express starter scenarios">
-      <div class="panel-header">
-        <h2 class="panel-title">${icon('express', 17)}<span>Try a Real-Life Need</span></h2>
-        <span class="meta-pill">1-Tap Phrasings</span>
-      </div>
+    <div class="training-drawer" aria-label="Express practice scenarios">
+      <p class="training-hint">Pick a scenario to pre-fill below, review or edit it, then tap 3 Phrasings.</p>
       <div class="express-demo-grid">${items}</div>
-    </section>`;
+    </div>`;
 }
 
-// ===== EMOTIONAL THERMOMETER =====
+// ===== EMOTIONAL THERMOMETER (BLUE -> YELLOW -> RED GRADIENT) =====
 function renderThermometerSelector(level) {
   const activeStep = THERMOMETER_STEPS[level - 1] || THERMOMETER_STEPS[2];
   const buttons = THERMOMETER_STEPS.map(
@@ -82,6 +80,7 @@ function renderThermometerSelector(level) {
         <span class="section-kicker" style="margin:0">${icon('thermometer', 14)}Emotional Thermometer (1–5)</span>
         <span class="therm-badge level-${activeStep.level}">${activeStep.level}/5 · ${esc(activeStep.label)}</span>
       </div>
+      <div class="therm-gradient-bar" aria-hidden="true"></div>
       <div class="therm-grid">${buttons}</div>
       <p class="therm-hint">${esc(activeStep.hint)} — phrasing length adapts automatically to your load.</p>
     </div>`;
@@ -90,35 +89,53 @@ function renderThermometerSelector(level) {
 // ===== EXPRESS COMPOSER =====
 function renderExpressComposer(state) {
   const ex = state.express;
-  const canSubmit = !ex.busy && ex.rawThought.trim().length > 0;
+  const canSubmit = !ex.busy && !ex.recording && ex.rawThought.trim().length > 0;
 
   return `
-    <section class="panel" aria-label="Express raw thought composer">
+    <section class="panel composer-panel" aria-label="Express raw thought composer">
+      <div class="composer-top-row">
+        <label for="express-text" class="composer-label">What do you want to say?</label>
+        <button
+          type="button"
+          class="icon-btn tactile training-toggle-btn ${ex.practiceOpen ? 'active' : ''}"
+          data-action="toggle-express-practice"
+          aria-expanded="${ex.practiceOpen ? 'true' : 'false'}"
+        >
+          ${icon('shuffle', 15)}
+          <span>Practice</span>
+          ${icon(ex.practiceOpen ? 'chevUp' : 'chevDown', 15)}
+        </button>
+      </div>
+      ${renderExpressPracticeDrawer(state)}
       <textarea
         id="express-text"
         class="composer-textarea"
-        placeholder="Type your raw literal thought, boundary, or sensory need (e.g., 'This meeting is too loud and I need 20 minutes')..."
+        placeholder="Say or type your raw thought, boundary, or sensory need naturally (e.g., &ldquo;This room is too loud and I need 20 minutes to reset&rdquo;)..."
         aria-label="Raw literal thought or sensory state"
       >${esc(ex.rawThought)}</textarea>
-      <input
-        id="express-note"
-        class="composer-note"
-        type="text"
-        value="${esc(ex.contextNote)}"
-        placeholder="Optional context (e.g., Slack to manager)"
-        aria-label="Optional context note"
-      />
       ${renderThermometerSelector(ex.thermometerLevel)}
       <div class="composer-actions">
-        <button
-          type="button"
-          class="icon-btn tactile ${ex.rehearse.open ? 'active' : ''}"
-          data-action="toggle-rehearse-drawer"
-          aria-expanded="${ex.rehearse.open ? 'true' : 'false'}"
-        >
-          ${icon('mic', 16)}
-          <span>Rehearse Out Loud</span>
-        </button>
+        <div class="media-toolbar">
+          <button
+            type="button"
+            class="icon-btn tactile ${ex.recording ? 'active' : ''}"
+            data-action="toggle-express-voice"
+            aria-pressed="${ex.recording ? 'true' : 'false'}"
+            aria-label="${ex.recording ? 'Stop voice dictation' : 'Dictate thought with microphone'}"
+          >
+            ${icon(ex.recording ? 'stop' : 'mic', 16)}
+            <span>${ex.recording ? 'Listening...' : 'Voice'}</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn tactile ${ex.rehearse.open ? 'active' : ''}"
+            data-action="toggle-rehearse-drawer"
+            aria-expanded="${ex.rehearse.open ? 'true' : 'false'}"
+          >
+            ${icon('headphones', 16)}
+            <span>Rehearse</span>
+          </button>
+        </div>
         <button
           type="button"
           class="primary-btn tactile"
@@ -337,17 +354,12 @@ function renderRehearsePanel(state) {
 
 // ===== MAIN EXPRESS VIEW =====
 export function renderExpressView(state) {
-  const errorBanner = state.error
-    ? `<div class="status-banner error" role="alert">${icon('alert', 18)}<span>${esc(state.error)}</span></div>`
-    : '';
   const noticeBanner = state.notice
     ? `<div class="status-banner info" role="status">${icon('info', 18)}<span>${esc(state.notice)}</span></div>`
     : '';
 
   return `
-    ${renderExpressDemoStrip(state)}
     ${renderExpressComposer(state)}
-    ${errorBanner}
     ${noticeBanner}
     ${renderRehearsePanel(state)}
     ${renderExpressCard(state.express.card, state.copiedId, state.saved?.savedKeys)}

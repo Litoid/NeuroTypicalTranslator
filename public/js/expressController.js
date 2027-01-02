@@ -6,6 +6,7 @@ import {
   getSessionApiKey,
 } from './api.js';
 import { GeminiLiveWebRtcSession } from './liveWebRtc.js';
+import { startVoiceDictation } from './voiceDictation.js';
 
 // ===== CONSTANTS =====
 const DEFAULT_PERSONA_BY_PRESET = Object.freeze({
@@ -20,6 +21,8 @@ export function createInitialExpressState() {
   return {
     demos: [],
     selectedDemoId: null,
+    practiceOpen: false,
+    recording: false,
     rawThought: '',
     contextNote: '',
     thermometerLevel: 3,
@@ -224,9 +227,61 @@ export function createExpressController({ state, render }) {
     }
   }
 
+  let activeDictation = null;
+
+  function stopExpressDictation() {
+    if (activeDictation) {
+      const current = activeDictation;
+      activeDictation = null;
+      current.stop();
+    }
+    state.express.recording = false;
+  }
+
+  function toggleExpressVoice() {
+    state.error = null;
+    if (state.express.recording && activeDictation) {
+      stopExpressDictation();
+      render();
+      return;
+    }
+
+    const session = startVoiceDictation({
+      initialText: state.express.rawThought,
+      onUpdate: (nextText) => {
+        state.express.rawThought = nextText;
+        state.express.selectedDemoId = null;
+        const textEl = document.getElementById('express-text');
+        if (textEl) {
+          textEl.value = nextText;
+          const btn = document.querySelector('[data-action="submit-express"]');
+          if (btn) btn.disabled = state.express.busy || !nextText.trim();
+        }
+      },
+      onEnd: () => {
+        activeDictation = null;
+        state.express.recording = false;
+        render();
+      },
+      onError: (msg) => {
+        activeDictation = null;
+        state.express.recording = false;
+        state.error = msg;
+        render();
+      },
+    });
+
+    if (session) {
+      activeDictation = session;
+      state.express.recording = true;
+      render();
+    }
+  }
+
   function handleSelectDemo(demoId) {
     const demo = state.express.demos.find((d) => d.id === demoId);
     if (!demo) return;
+    stopExpressDictation();
     state.express.selectedDemoId = demo.id;
     state.contextPreset = demo.contextPreset;
     state.express.rawThought = demo.rawThought;
@@ -234,12 +289,9 @@ export function createExpressController({ state, render }) {
     state.express.thermometerLevel = demo.thermometerLevel || 3;
     state.express.rehearse.persona =
       DEFAULT_PERSONA_BY_PRESET[demo.contextPreset] || 'coworker';
-    void runExpress({
-      rawThought: demo.rawThought,
-      contextNote: demo.contextNote,
-      thermometerLevel: demo.thermometerLevel || 3,
-      demoId: demo.id,
-    });
+    state.express.practiceOpen = false;
+    state.error = null;
+    render();
   }
 
   function bindInputs(root) {
@@ -250,14 +302,9 @@ export function createExpressController({ state, render }) {
         state.express.selectedDemoId = null;
         const btn = root.querySelector('[data-action="submit-express"]');
         if (btn) {
-          btn.disabled = state.express.busy || !state.express.rawThought.trim();
+          btn.disabled =
+            state.express.busy || state.express.recording || !state.express.rawThought.trim();
         }
-      });
-    }
-    const noteEl = root.querySelector('#express-note');
-    if (noteEl) {
-      noteEl.addEventListener('input', (e) => {
-        state.express.contextNote = e.target.value;
       });
     }
   }
@@ -297,7 +344,15 @@ export function createExpressController({ state, render }) {
     }
 
     switch (target.dataset.action) {
+      case 'toggle-express-practice':
+        state.express.practiceOpen = !state.express.practiceOpen;
+        render();
+        return true;
+      case 'toggle-express-voice':
+        toggleExpressVoice();
+        return true;
       case 'submit-express':
+        stopExpressDictation();
         void runExpress({
           rawThought: state.express.rawThought,
           contextNote: state.express.contextNote,
@@ -339,5 +394,6 @@ export function createExpressController({ state, render }) {
     bindInputs,
     handleAction,
     stopRehearsal,
+    stopExpressDictation,
   };
 }

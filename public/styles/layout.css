@@ -86,7 +86,9 @@
 /* ===== CONTEXT PRESET BAR ===== */
 .context-row {
   display: flex;
-  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: 2px;
