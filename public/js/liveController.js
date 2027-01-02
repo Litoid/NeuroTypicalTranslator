@@ -1,6 +1,6 @@
-// made by alienGraphs | Gemini Live-style session coordinator (listen & reply, mic mute, camera cues)
+// made by alienGraphs | Interpreter Companion Live coordinator (mic, front/back camera flip, captions, auto-retry)
 
-import { createLiveSession, decodeInput, getSessionApiKey } from './api.js';
+import { createLiveSession, getSessionApiKey } from './api.js';
 import { startCameraVisualCues } from './liveCamera.js';
 import { GeminiLiveWebRtcSession } from './liveWebRtc.js';
 
@@ -11,6 +11,9 @@ export function createInitialLiveState() {
     status: 'idle',
     muted: false,
     cameraOn: false,
+    cameraBusy: false,
+    facingMode: 'environment',
+    retryHint: '',
     transcriptLines: [],
     cards: [],
     selectedCardIdx: 0,
@@ -59,7 +62,59 @@ export function createLiveController({ state, render }) {
       cameraController = null;
     }
     state.live.cameraOn = false;
+    state.live.cameraBusy = false;
     render();
+  }
+
+  async function openCameraWithMode(mode) {
+    state.live.cameraBusy = true;
+    state.error = null;
+    render();
+
+    if (cameraController) {
+      cameraController.stop();
+      cameraController = null;
+    }
+
+    try {
+      cameraController = await startCameraVisualCues({
+        facingMode: mode,
+        onFrame: (jpegBase64) => {
+          if (liveSession) {
+            liveSession.sendVideoFrame(jpegBase64);
+          }
+        },
+        onError: () => {
+          state.error = 'Camera frame capture hit an error.';
+          render();
+        },
+      });
+      state.live.facingMode = mode;
+      state.live.cameraOn = true;
+      state.live.cameraBusy = false;
+      render();
+      attachCameraPreview();
+    } catch (err) {
+      state.live.cameraOn = false;
+      state.live.cameraBusy = false;
+      state.error = err?.message || 'Could not access camera.';
+      render();
+    }
+  }
+
+  async function toggleCamera() {
+    if (state.live.cameraBusy) return;
+    if (state.live.cameraOn) {
+      await stopCamera();
+      return;
+    }
+    await openCameraWithMode(state.live.facingMode);
+  }
+
+  async function flipCamera() {
+    if (state.live.cameraBusy) return;
+    const nextMode = state.live.facingMode === 'environment' ? 'user' : 'environment';
+    await openCameraWithMode(nextMode);
   }
 
   async function stopSession() {
@@ -72,6 +127,7 @@ export function createLiveController({ state, render }) {
     state.live.active = false;
     state.live.status = 'idle';
     state.live.muted = false;
+    state.live.retryHint = '';
     render();
   }
 
@@ -79,17 +135,25 @@ export function createLiveController({ state, render }) {
     state.error = null;
     state.notice = null;
     state.live.status = 'connecting';
+    state.live.retryHint = '';
     state.live.muted = false;
     render();
 
     const voiceReplyEnabled = !state.soundMuted;
+    const onRetry = ({ attempt, maxAttempts }) => {
+      state.live.retryHint = `Busy (${attempt}/${maxAttempts})`;
+      render();
+    };
 
     try {
-      const sessionInfo = await createLiveSession({
-        contextPreset: state.contextPreset,
-        thinkingLevel: state.thinkingDepth,
-        whisperEnabled: voiceReplyEnabled,
-      });
+      const sessionInfo = await createLiveSession(
+        {
+          contextPreset: state.contextPreset,
+          thinkingLevel: state.thinkingDepth,
+          whisperEnabled: voiceReplyEnabled,
+        },
+        { onRetry },
+      );
 
       const session = new GeminiLiveWebRtcSession({
         sessionInfo,
@@ -106,6 +170,7 @@ export function createLiveController({ state, render }) {
           }),
         onStatus: (nextStatus) => {
           state.live.status = nextStatus;
+          state.live.retryHint = '';
           if (nextStatus === 'listening' || nextStatus === 'decoding' || nextStatus === 'reconnecting') {
             state.live.active = true;
           } else if (nextStatus === 'idle' || nextStatus === 'disconnected' || nextStatus === 'error') {
@@ -125,6 +190,7 @@ export function createLiveController({ state, render }) {
       await session.start();
       state.live.active = true;
       state.live.status = 'listening';
+      state.live.retryHint = '';
       render();
     } catch (err) {
       if (liveSession) {
@@ -133,40 +199,12 @@ export function createLiveController({ state, render }) {
       }
       state.live.active = false;
       state.live.status = 'idle';
+      state.live.retryHint = '';
       state.error = err?.message || 'Could not start Live session.';
       if (err?.code === 'API_KEY_REQUIRED') {
         state.byokDraft = getSessionApiKey();
         state.settingsOpen = true;
       }
-      render();
-    }
-  }
-
-  async function toggleCamera() {
-    state.error = null;
-    if (state.live.cameraOn) {
-      await stopCamera();
-      return;
-    }
-
-    try {
-      cameraController = await startCameraVisualCues({
-        onFrame: (jpegBase64) => {
-          if (liveSession) {
-            liveSession.sendVideoFrame(jpegBase64);
-          }
-        },
-        onError: () => {
-          state.error = 'Camera frame capture hit an error.';
-          render();
-        },
-      });
-      state.live.cameraOn = true;
-      render();
-      attachCameraPreview();
-    } catch (err) {
-      state.live.cameraOn = false;
-      state.error = err?.message || 'Could not access camera.';
       render();
     }
   }
@@ -186,36 +224,6 @@ export function createLiveController({ state, render }) {
   function syncSoundMuted(muted) {
     if (liveSession) {
       liveSession.setWhisperEnabled(!muted);
-    }
-  }
-
-  async function previewSampleLiveCard() {
-    state.error = null;
-    state.notice = null;
-    const demo =
-      state.demos.find((d) => d.contextPreset === state.contextPreset) ||
-      state.demos[0];
-    if (!demo) {
-      state.error = 'Practice scenarios are still loading.';
-      render();
-      return;
-    }
-    try {
-      const response = await decodeInput({
-        demoId: demo.id,
-        text: demo.quote,
-        userNote: `${demo.speakerRole}. ${demo.deliveryNote}`,
-        contextPreset: demo.contextPreset,
-        thinkingLevel: state.thinkingDepth,
-      });
-      state.live.transcriptLines = [
-        { text: demo.quote, isFinal: true, source: 'user' },
-        { text: response.card.summaryHeadline, isFinal: true, source: 'model' },
-      ];
-      pushLiveCard({ ...response.card, source: response.card.source || 'sample_preview' });
-    } catch (err) {
-      state.error = err?.message || 'Could not load preview card.';
-      render();
     }
   }
 
@@ -242,8 +250,8 @@ export function createLiveController({ state, render }) {
       case 'live-toggle-camera':
         void toggleCamera();
         return true;
-      case 'live-preview-sample':
-        void previewSampleLiveCard();
+      case 'live-flip-camera':
+        void flipCamera();
         return true;
       default:
         return false;

@@ -6,7 +6,8 @@ import { esc, icon } from './icons.js';
 const PRESETS = [
   { id: 'everyday', label: 'Everyday', iconName: 'everyday' },
   { id: 'partner', label: 'Partner', iconName: 'partner' },
-  { id: 'friends', label: 'Family', iconName: 'friends' },
+  { id: 'family', label: 'Family', iconName: 'family' },
+  { id: 'friends', label: 'Friends', iconName: 'friends' },
   { id: 'work', label: 'Work', iconName: 'work' },
 ];
 
@@ -169,7 +170,12 @@ export function renderTrainingDrawer(state) {
 // ===== NATURAL SCENE COMPOSER =====
 export function renderDecodeComposer(state) {
   const canDecode =
-    !state.busy && !state.recording && (state.text.trim().length > 0 || state.media !== null);
+    !state.busy &&
+    !state.recording &&
+    !state.transcribing &&
+    (state.text.trim().length > 0 || state.media !== null);
+  const voiceLabel = state.transcribing ? 'Transcribing...' : state.recording ? 'Stop' : 'Voice';
+  const decodeLabel = state.retryHint || 'Decoding...';
   const mediaPill = state.media
     ? `
       <div class="media-pill">
@@ -207,7 +213,7 @@ export function renderDecodeComposer(state) {
       <textarea
         id="decode-text"
         class="composer-textarea"
-        placeholder="Tell me naturally what happened — e.g., &ldquo;Yesterday after our meeting my manager glanced at their watch and said: interesting approach, let's circle back.&rdquo; Or attach audio, video, or a screenshot..."
+        placeholder="Tell me naturally in English, Spanish, or both — e.g., &ldquo;Yesterday after our meeting my manager glanced at their watch and said: interesting approach, let's circle back.&rdquo; Or attach audio, video, or a screenshot..."
         aria-label="Describe the conversation or paste what was said"
       >${esc(state.text)}</textarea>
       ${mediaPill}
@@ -215,19 +221,20 @@ export function renderDecodeComposer(state) {
         <div class="media-toolbar">
           <button
             type="button"
-            class="icon-btn tactile ${state.recording ? 'active' : ''}"
+            class="icon-btn tactile ${state.recording || state.transcribing ? 'active btn-processing' : ''}"
             data-action="toggle-record"
+            ${state.transcribing ? 'disabled' : ''}
             aria-pressed="${state.recording ? 'true' : 'false'}"
-            aria-label="${state.recording ? 'Stop voice dictation' : 'Dictate with microphone'}"
+            aria-label="${state.recording ? 'Stop voice recording' : 'Record bilingual voice note'}"
           >
-            ${icon(state.recording ? 'stop' : 'mic', 17)}
-            <span>${state.recording ? 'Listening...' : 'Voice'}</span>
+            ${state.transcribing ? icon('loader', 17, 'spin') : icon(state.recording ? 'stop' : 'mic', 17)}
+            <span>${voiceLabel}</span>
           </button>
           <button
             type="button"
             class="icon-btn tactile"
             data-action="pick-file"
-            ${state.recording ? 'disabled' : ''}
+            ${state.recording || state.transcribing ? 'disabled' : ''}
             aria-label="Open gallery for video or screenshot"
           >
             ${icon('clip', 17)}
@@ -237,11 +244,11 @@ export function renderDecodeComposer(state) {
         </div>
         <button
           type="button"
-          class="primary-btn tactile"
+          class="primary-btn tactile ${state.busy ? 'btn-processing' : ''}"
           data-action="submit-decode"
           ${canDecode ? '' : 'disabled'}
         >
-          ${state.busy ? `${icon('loader', 17, 'spin')}<span>Decoding...</span>` : `<span>Decode</span>${icon('arrowRight', 17)}`}
+          ${state.busy ? `${icon('loader', 17, 'spin')}<span>${esc(decodeLabel)}</span>` : `<span>Decode</span>${icon('arrowRight', 17)}`}
         </button>
       </div>
     </section>`;
@@ -323,18 +330,8 @@ export function renderSettingsModal(state) {
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-label">Default Language</div>
-            <div class="setting-hint">Voice dictation auto-swaps between English &amp; Spanish.</div>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button type="button" class="icon-btn tactile ${state.language === 'en-US' ? 'active' : ''}" data-lang="en-US">EN</button>
-            <button type="button" class="icon-btn tactile ${state.language === 'es-ES' ? 'active' : ''}" data-lang="es-ES">ES</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div>
             <div class="setting-label">Reasoning Depth</div>
-            <div class="setting-hint">Fast for instant cards; Deep for layered sarcasm.</div>
+            <div class="setting-hint">Fast for quick cards; Deep for layered sarcasm.</div>
           </div>
           <div style="display:flex;gap:6px">
             <button type="button" class="icon-btn tactile ${state.thinkingDepth === 'low' ? 'active' : ''}" data-depth="low">Fast</button>
@@ -348,7 +345,7 @@ export function renderSettingsModal(state) {
             </label>
             ${
               state.hasLocalKey
-                ? `<span class="meta-pill">${state.byokRemember ? 'Saved on device' : 'Session only'}</span>`
+                ? `<button type="button" class="icon-btn tactile" style="min-height:32px;font-size:0.76rem;padding:0 8px" data-action="clear-byok">${icon('trash', 13)}<span>Clear</span></button>`
                 : ''
             }
           </div>
@@ -356,25 +353,8 @@ export function renderSettingsModal(state) {
             <input id="byok-input" type="password" class="composer-note" style="margin-top:0;flex:1" placeholder="Paste your private API key here" value="${esc(state.byokDraft)}" />
             <button type="button" class="primary-btn tactile" data-action="save-byok">Save</button>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
-            <button
-              type="button"
-              class="icon-btn tactile ${state.byokRemember ? 'active' : ''}"
-              style="min-height:36px;font-size:0.8rem"
-              data-action="toggle-byok-remember"
-              aria-pressed="${state.byokRemember ? 'true' : 'false'}"
-            >
-              ${icon(state.byokRemember ? 'check' : 'shield', 14)}
-              <span>${state.byokRemember ? 'Remember on reload: On' : 'Remember on reload: Off'}</span>
-            </button>
-            ${
-              state.hasLocalKey
-                ? `<button type="button" class="icon-btn tactile" style="min-height:36px;font-size:0.8rem" data-action="clear-byok">${icon('trash', 14)}<span>Clear</span></button>`
-                : ''
-            }
-          </div>
           <div class="security-badges" aria-label="API key privacy guarantees">
-            <span class="sec-badge">${icon('lock', 12)}<span>Local Only</span></span>
+            <span class="sec-badge">${icon('lock', 12)}<span>Saved Locally</span></span>
             <span class="sec-badge">${icon('shield', 12)}<span>Private</span></span>
             <span class="sec-badge">${icon('eye', 12)}<span>No Cloud</span></span>
           </div>

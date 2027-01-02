@@ -11,6 +11,7 @@ import { handleDecodeRequest } from './routes/decode.js';
 import { handleExpressRequest } from './routes/express.js';
 import { handleLiveSessionRequest } from './routes/live.js';
 import { handleGenerateScenariosRequest } from './routes/scenarios.js';
+import { handleTranscribeRequest } from './routes/transcribe.js';
 import { handleTtsRequest } from './routes/tts.js';
 import { sendJson, serveStaticAsset } from './lib/httpUtils.js';
 
@@ -105,6 +106,10 @@ export function createRequestHandler(options = {}) {
 
     if (method === 'POST' && pathname === '/api/scenarios/generate') {
       return handleGenerateScenariosRequest(req, res, options);
+    }
+
+    if (method === 'POST' && pathname === '/api/transcribe') {
+      return handleTranscribeRequest(req, res, options);
     }
 
     if (pathname.startsWith('/api/')) {

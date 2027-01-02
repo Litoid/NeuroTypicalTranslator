@@ -1,44 +1,61 @@
-// made by alienGraphs | Decode, live voice dictation, expressive TTS, and AI training scenario controller
+// made by alienGraphs | Decode, bilingual Gemini voice dictation, expressive TTS, and AI training scenario controller
 
 import {
   decodeInput,
   generateScenarios,
   getSessionApiKey,
   synthesizeSpeech,
+  transcribeAudio,
 } from './api.js';
-import { speakDemoScenario, stopDemoSpeech } from './audioCapture.js';
-import { startVoiceDictation } from './voiceDictation.js';
+import {
+  speakDemoScenario,
+  startVoiceNoteRecording,
+  stopDemoSpeech,
+} from './audioCapture.js';
 
 // ===== CONTROLLER FACTORY =====
 export function createDecodeController({ state, render, onEnsureSoundOn }) {
-  let activeDictation = null;
+  let activeRecorder = null;
 
   function stopDictation() {
-    if (activeDictation) {
-      const current = activeDictation;
-      activeDictation = null;
-      current.stop();
+    if (activeRecorder) {
+      try {
+        activeRecorder.cancel();
+      } catch {
+        // Ignore recorder cancel errors.
+      }
+      activeRecorder = null;
     }
     state.recording = false;
+    state.transcribing = false;
   }
 
   async function runDecode({ quoteText, noteText, preset, demoId, attached }) {
     stopDictation();
     state.busy = true;
+    state.retryHint = '';
     state.error = null;
     state.notice = null;
     state.cardTab = 'meaning';
     render();
 
     try {
-      const response = await decodeInput({
-        text: quoteText || undefined,
-        userNote: noteText || undefined,
-        contextPreset: preset,
-        thinkingLevel: state.thinkingDepth,
-        demoId: demoId || undefined,
-        media: attached ? { mimeType: attached.mimeType, data: attached.data } : undefined,
-      });
+      const response = await decodeInput(
+        {
+          text: quoteText || undefined,
+          userNote: noteText || undefined,
+          contextPreset: preset,
+          thinkingLevel: state.thinkingDepth,
+          demoId: demoId || undefined,
+          media: attached ? { mimeType: attached.mimeType, data: attached.data } : undefined,
+        },
+        {
+          onRetry: ({ attempt, maxAttempts }) => {
+            state.retryHint = `Retrying (${attempt}/${maxAttempts})...`;
+            render();
+          },
+        },
+      );
       state.card = response.card;
       state.notice = response.meta?.message || null;
     } catch (err) {
@@ -49,6 +66,7 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
       }
     } finally {
       state.busy = false;
+      state.retryHint = '';
       render();
     }
   }
@@ -81,43 +99,43 @@ export function createDecodeController({ state, render, onEnsureSoundOn }) {
     }
   }
 
-  function handleToggleRecord() {
+  async function handleToggleRecord() {
     state.error = null;
-    if (state.recording && activeDictation) {
-      stopDictation();
+    if (state.transcribing) return;
+
+    if (state.recording && activeRecorder) {
+      const current = activeRecorder;
+      activeRecorder = null;
+      state.recording = false;
+      state.transcribing = true;
       render();
+
+      try {
+        const clip = await current.stop();
+        const res = await transcribeAudio({ mimeType: clip.mimeType, data: clip.data });
+        if (res?.text) {
+          state.text = [state.text.trim(), res.text.trim()].filter(Boolean).join(' ');
+          state.selectedDemoId = null;
+        }
+      } catch (err) {
+        state.error = err?.message || 'Could not transcribe voice note.';
+        if (err?.code === 'API_KEY_REQUIRED') {
+          state.byokDraft = getSessionApiKey();
+          state.settingsOpen = true;
+        }
+      } finally {
+        state.transcribing = false;
+        render();
+      }
       return;
     }
 
-    const session = startVoiceDictation({
-      initialText: state.text,
-      lang: state.language,
-      onUpdate: (nextText) => {
-        state.text = nextText;
-        state.selectedDemoId = null;
-        const textEl = document.getElementById('decode-text');
-        if (textEl) {
-          textEl.value = nextText;
-          const btn = document.querySelector('[data-action="submit-decode"]');
-          if (btn) btn.disabled = state.busy || (!nextText.trim() && !state.media);
-        }
-      },
-      onEnd: () => {
-        activeDictation = null;
-        state.recording = false;
-        render();
-      },
-      onError: (msg) => {
-        activeDictation = null;
-        state.recording = false;
-        state.error = msg;
-        render();
-      },
-    });
-
-    if (session) {
-      activeDictation = session;
+    try {
+      activeRecorder = await startVoiceNoteRecording();
       state.recording = true;
+      render();
+    } catch (err) {
+      state.error = err?.message || 'Could not access microphone.';
       render();
     }
   }

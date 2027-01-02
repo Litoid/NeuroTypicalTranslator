@@ -11,10 +11,11 @@ export const MODELS = Object.freeze({
 export const VALID_THINKING_LEVELS = new Set(['low', 'medium']);
 
 export const VALID_CONTEXTS = new Set([
-  'work',
-  'partner',
-  'friends',
   'everyday',
+  'partner',
+  'family',
+  'friends',
+  'work',
 ]);
 
 // ===== RESOLVERS =====

@@ -89,3 +89,56 @@ export async function generateStructuredHelium({
     clearTimeout(timer);
   }
 }
+
+// ===== PLAIN TEXT GENERATE CONTENT (AUDIO TRANSCRIPTION) =====
+export async function generatePlainHelium({
+  apiKey,
+  systemInstruction,
+  parts,
+  maxOutputTokens = 320,
+  fetchImpl = fetch,
+}) {
+  const url = `${GEMINI_API_BASE}/models/${encodeURIComponent(MODELS.DECODE)}:generateContent`;
+  const body = {
+    systemInstruction: {
+      parts: [{ text: systemInstruction }],
+    },
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      maxOutputTokens,
+      thinkingConfig: { thinkingLevel: 'LOW' },
+    },
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const apiMsg =
+        data?.error?.message || `Gemini API returned HTTP ${res.status}.`;
+      const err = new Error(apiMsg);
+      err.status = res.status;
+      throw err;
+    }
+
+    const text = extractCandidateText(data);
+    if (!text) {
+      throw new Error('Could not transcribe audio.');
+    }
+    return { text };
+  } finally {
+    clearTimeout(timer);
+  }
+}

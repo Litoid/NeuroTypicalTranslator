@@ -6,9 +6,7 @@ import {
   fetchExpressDemos,
   fetchHealth,
   getSessionApiKey,
-  isApiKeyRemembered,
   readFileAsAttachedMedia,
-  setApiKeyRemembered,
   setSessionApiKey,
 } from './api.js';
 import { createDecodeController } from './decodeController.js';
@@ -27,14 +25,12 @@ import {
   renderTopBar,
 } from './renderViews.js';
 import { createInitialSavedState, createSavedController } from './savedController.js';
-import { getDefaultLanguage, setDefaultLanguage } from './voiceDictation.js';
 
 // ===== STATE =====
 const state = {
   activeMode: 'decode',
   contextPreset: 'everyday',
   thinkingDepth: 'low',
-  language: getDefaultLanguage(),
   soundMuted: false,
   calmMode: false,
   darkMode: false,
@@ -43,7 +39,6 @@ const state = {
   generatingScenarios: false,
   serverKeyActive: false,
   byokDraft: getSessionApiKey(),
-  byokRemember: isApiKeyRemembered(),
   hasLocalKey: Boolean(getSessionApiKey()),
   demos: [],
   selectedDemoId: null,
@@ -52,7 +47,9 @@ const state = {
   text: '',
   media: null,
   recording: false,
+  transcribing: false,
   busy: false,
+  retryHint: '',
   card: null,
   cardTab: 'meaning',
   copiedId: null,
@@ -143,7 +140,10 @@ function bindInputs() {
       const btn = root.querySelector('[data-action="submit-decode"]');
       if (btn) {
         btn.disabled =
-          state.busy || state.recording || (!state.text.trim() && !state.media);
+          state.busy ||
+          state.recording ||
+          state.transcribing ||
+          (!state.text.trim() && !state.media);
       }
     });
   }
@@ -184,7 +184,10 @@ root.addEventListener('click', async (event) => {
   }
 
   if (target.dataset.preset) {
-    state.contextPreset = target.dataset.preset;
+    if (state.contextPreset !== target.dataset.preset) {
+      state.contextPreset = target.dataset.preset;
+      state.express.rehearse.targetScript = '';
+    }
     render();
     return;
   }
@@ -215,12 +218,6 @@ root.addEventListener('click', async (event) => {
   if (target.dataset.depth) {
     state.thinkingDepth = target.dataset.depth === 'medium' ? 'medium' : 'low';
     savedCtrl.syncSensoryPrefs();
-    render();
-    return;
-  }
-
-  if (target.dataset.lang) {
-    state.language = setDefaultLanguage(target.dataset.lang);
     render();
     return;
   }
@@ -281,21 +278,14 @@ root.addEventListener('click', async (event) => {
       render();
       break;
     case 'save-byok':
-      setSessionApiKey(state.byokDraft, { remember: state.byokRemember });
+      setSessionApiKey(state.byokDraft);
       state.hasLocalKey = Boolean(getSessionApiKey());
       state.settingsOpen = false;
       state.notice = state.hasLocalKey
-        ? state.byokRemember
-          ? 'API key saved locally on this device (never uploaded to cloud).'
-          : 'API key applied for this session only.'
+        ? 'API key saved locally on this device (never uploaded to cloud).'
         : 'Personal API key cleared.';
       render();
       fetchHealth().then((h) => { state.serverKeyActive = Boolean(h.apiKeyConfigured); render(); }).catch(() => {});
-      break;
-    case 'toggle-byok-remember':
-      state.byokRemember = !state.byokRemember;
-      setApiKeyRemembered(state.byokRemember);
-      render();
       break;
     case 'clear-byok':
       clearSessionApiKey();
@@ -317,7 +307,7 @@ root.addEventListener('click', async (event) => {
       render();
       break;
     case 'toggle-record':
-      decodeCtrl.handleToggleRecord();
+      void decodeCtrl.handleToggleRecord();
       break;
     case 'submit-decode':
       void decodeCtrl.runDecode({

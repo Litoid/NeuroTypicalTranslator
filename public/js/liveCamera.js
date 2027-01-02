@@ -8,16 +8,25 @@ const MAX_BASE64_CHARS = 60_000;
 const QUALITY_STEPS = [0.72, 0.56, 0.42];
 
 // ===== CAMERA STREAM HELPERS =====
-async function requestCameraStream() {
+async function requestCameraStream(facingMode = 'environment') {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     throw new Error('Camera access is not supported in this browser.');
   }
+  const preferred = facingMode === 'user' ? 'user' : 'environment';
   const constraints = [
     {
       video: {
         width: { ideal: TARGET_WIDTH },
         height: { ideal: TARGET_HEIGHT },
-        facingMode: { ideal: 'environment' },
+        facingMode: { exact: preferred },
+      },
+      audio: false,
+    },
+    {
+      video: {
+        width: { ideal: TARGET_WIDTH },
+        height: { ideal: TARGET_HEIGHT },
+        facingMode: { ideal: preferred },
       },
       audio: false,
     },
@@ -56,8 +65,8 @@ function encodeFrameUnderLimit(canvas) {
 }
 
 // ===== PUBLIC CONTROLLER =====
-export async function startCameraVisualCues({ onFrame, onError } = {}) {
-  const stream = await requestCameraStream();
+export async function startCameraVisualCues({ facingMode = 'environment', onFrame, onError } = {}) {
+  const stream = await requestCameraStream(facingMode);
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;

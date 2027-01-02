@@ -1,63 +1,79 @@
-// made by alienGraphs | Interpreter Companion Live UI (top header + state badge, camera-overlay stage, fixed bottom controls)
+// made by alienGraphs | Interpreter Companion Live UI (no-scroll viewport, flip camera, captions with [sound cues])
 
 import { esc, icon } from './icons.js';
 import { renderTranslationCard } from './renderCard.js';
 
 // ===== STATUS COPY =====
 function getLiveStatusCopy(live, soundMuted) {
-  if (live.status === 'connecting') return { label: 'Connecting...', stateKey: 'connecting', iconName: 'loader' };
-  if (live.status === 'reconnecting') return { label: 'Reconnecting...', stateKey: 'connecting', iconName: 'loader' };
-  if (live.active && live.muted) return { label: 'Mic muted', stateKey: 'muted', iconName: 'micOff' };
+  if (live.retryHint) return { label: live.retryHint, stateKey: 'connecting', iconName: 'loader' };
+  if (live.status === 'connecting') return { label: 'Connecting', stateKey: 'connecting', iconName: 'loader' };
+  if (live.status === 'reconnecting') return { label: 'Reconnecting', stateKey: 'connecting', iconName: 'loader' };
+  if (live.active && live.muted) return { label: 'Muted', stateKey: 'muted', iconName: 'micOff' };
   if (live.status === 'decoding') {
     return {
-      label: soundMuted ? 'Decoding...' : 'Replying...',
+      label: soundMuted ? 'Decoding' : 'Speaking',
       stateKey: 'speaking',
       iconName: 'sparkles',
     };
   }
   if (live.active) {
     return {
-      label: soundMuted ? 'Listening (silent)' : 'Listening...',
+      label: soundMuted ? 'Silent Live' : 'Listening',
       stateKey: 'listening',
       iconName: 'live',
     };
   }
   return {
-    label: 'Ready — tap mic to start',
+    label: 'Ready',
     stateKey: 'idle',
     iconName: 'mic',
   };
 }
 
-// ===== LIVE TRANSCRIPT =====
-function renderTranscript(live) {
+// ===== FORMAT CAPTION TEXT WITH [SOUND CUES] =====
+function formatCaptionHtml(text) {
+  const escaped = esc(text);
+  return escaped.replace(/\[([^\]]+)\]/g, '<span class="caption-cue">[$1]</span>');
+}
+
+// ===== LIVE CAPTIONS BAR (ABOVE CONTROLS, NEVER OVERLAPPING) =====
+function renderCaptionsBox(live) {
   if (!live.transcriptLines.length) {
-    if (live.cameraOn) return '';
+    if (live.cameraOn) {
+      return `
+        <div class="live-captions-bar empty" aria-live="polite">
+          <span class="caption-cue">${
+            live.facingMode === 'user'
+              ? '[Front camera — practice facial expressions or tap mic]'
+              : '[Back camera — captions &amp; ambient cues appear here]'
+          }</span>
+        </div>`;
+    }
     return `
       <p class="live-stage-empty">
         ${
           live.active
             ? live.muted
-              ? 'Microphone is muted. Tap the mic button below to resume.'
-              : 'Speak naturally — Interpreter Companion listens and replies calmly.'
-            : 'Tap the microphone below to talk, or tap Camera to share visual cues.'
+              ? 'Mic muted — tap the mic below to resume.'
+              : 'Speak in English, Spanish, or both — captions appear here.'
+            : 'Tap Start to talk, or tap Camera to share visual cues.'
         }
       </p>`;
   }
 
   const rows = live.transcriptLines
-    .slice(-4)
+    .slice(-2)
     .map((line) => {
       const isModel = line.source === 'model';
       return `
-        <div class="live-turn ${isModel ? 'model' : 'user'} ${line.isFinal ? '' : 'interim'}">
-          <span class="live-turn-who">${isModel ? 'Companion' : 'You'}</span>
-          <p class="live-turn-text">${esc(line.text)}</p>
+        <div class="live-caption-line ${isModel ? 'model' : 'user'} ${line.isFinal ? '' : 'interim'}">
+          <span class="live-caption-who">${isModel ? 'Companion' : 'You'}</span>
+          <p class="live-caption-text">${formatCaptionHtml(line.text)}</p>
         </div>`;
     })
     .join('');
 
-  return `<div class="live-transcript-feed" aria-live="polite">${rows}</div>`;
+  return `<div class="live-captions-bar" aria-live="polite">${rows}</div>`;
 }
 
 // ===== CARD HISTORY SWITCHER =====
@@ -88,20 +104,19 @@ export function renderLiveView(state) {
   const status = getLiveStatusCopy(live, state.soundMuted);
   const activeCard = live.cards[live.selectedCardIdx] || null;
   const isConnecting = live.status === 'connecting' || live.status === 'reconnecting';
+  const isFront = live.facingMode === 'user';
 
   return `
     <section class="panel live-shell" aria-label="Interpreter Companion">
       <div class="live-top-header">
-        <div class="live-title-group">
-          <h2 class="live-stage-title">Interpreter Companion</h2>
-          <p class="live-stage-sub">${esc(status.label)}</p>
-        </div>
+        <h2 class="live-stage-title">Interpreter Companion</h2>
         <div
-          class="live-state-badge ${status.stateKey}"
+          class="live-state-pill ${status.stateKey}"
           aria-label="Current status: ${esc(status.label)}"
           title="${esc(status.label)}"
         >
-          ${icon(status.iconName, 19, isConnecting ? 'spin' : '')}
+          ${icon(status.iconName, 15, isConnecting ? 'spin' : '')}
+          <span>${esc(status.label)}</span>
         </div>
       </div>
 
@@ -110,38 +125,52 @@ export function renderLiveView(state) {
       <div class="live-viewport ${live.cameraOn ? 'camera-active' : ''}">
         ${
           live.cameraOn
-            ? '<video id="live-camera-preview" class="live-camera-bg" autoplay muted playsinline></video><div class="live-camera-scrim" aria-hidden="true"></div>'
+            ? `
+              <video id="live-camera-preview" class="live-camera-bg ${isFront ? 'front-facing' : ''}" autoplay muted playsinline></video>
+              <div class="live-camera-scrim" aria-hidden="true"></div>
+              <button
+                type="button"
+                class="live-flip-corner tactile ${live.cameraBusy ? 'btn-processing' : ''}"
+                data-action="live-flip-camera"
+                ${live.cameraBusy ? 'disabled' : ''}
+                aria-label="Switch between front and back camera"
+                title="Switch front / back camera"
+              >
+                ${live.cameraBusy ? icon('loader', 16, 'spin') : icon('switchCamera', 16)}
+                <span>${isFront ? 'Front' : 'Back'}</span>
+              </button>`
             : ''
         }
 
         <div class="live-viewport-content">
-          ${renderTranscript(live)}
+          ${renderCaptionsBox(live)}
         </div>
 
         <div class="live-dock-controls" role="group" aria-label="Live controls">
           <button
             type="button"
-            class="live-circle-btn tactile ${live.cameraOn ? 'active' : ''}"
+            class="live-circle-btn tactile ${live.cameraOn ? 'active' : ''} ${live.cameraBusy ? 'btn-processing' : ''}"
             data-action="live-toggle-camera"
+            ${live.cameraBusy ? 'disabled' : ''}
             aria-pressed="${live.cameraOn ? 'true' : 'false'}"
             aria-label="${live.cameraOn ? 'Turn camera off' : 'Turn camera on'}"
             title="${live.cameraOn ? 'Camera On' : 'Camera Off'}"
           >
-            ${icon(live.cameraOn ? 'camera' : 'cameraOff', 21)}
+            ${live.cameraBusy ? icon('loader', 20, 'spin') : icon(live.cameraOn ? 'camera' : 'cameraOff', 20)}
             <span>${live.cameraOn ? 'Cam On' : 'Camera'}</span>
           </button>
 
           <button
             type="button"
-            class="live-mic-circle tactile ${live.active ? (live.muted ? 'muted' : 'listening') : ''}"
+            class="live-mic-circle tactile ${live.active ? (live.muted ? 'muted' : 'listening') : ''} ${isConnecting ? 'btn-processing' : ''}"
             data-action="live-mic-btn"
             ${isConnecting ? 'disabled' : ''}
             aria-pressed="${live.active && !live.muted ? 'true' : 'false'}"
             aria-label="${!live.active ? 'Start Interpreter Companion' : live.muted ? 'Unmute microphone' : 'Mute microphone'}"
             title="${!live.active ? 'Tap to start' : live.muted ? 'Mic Muted (tap to unmute)' : 'Mic On (tap to mute)'}"
           >
-            ${isConnecting ? icon('loader', 26, 'spin') : icon(live.active && live.muted ? 'micOff' : 'mic', 26)}
-            <span>${!live.active ? 'Start' : live.muted ? 'Muted' : 'Mic On'}</span>
+            ${isConnecting ? icon('loader', 24, 'spin') : icon(live.active && live.muted ? 'micOff' : 'mic', 24)}
+            <span>${isConnecting ? 'Wait...' : !live.active ? 'Start' : live.muted ? 'Muted' : 'Mic On'}</span>
           </button>
 
           ${
@@ -154,19 +183,20 @@ export function renderLiveView(state) {
               aria-label="End live session"
               title="End live session"
             >
-              ${icon('x', 21)}
+              ${icon('x', 20)}
               <span>End</span>
             </button>`
               : `
             <button
               type="button"
-              class="live-circle-btn tactile"
-              data-action="live-preview-sample"
-              aria-label="Preview sample card"
-              title="Preview a sample live card"
+              class="live-circle-btn tactile ${live.cameraBusy ? 'btn-processing' : ''}"
+              data-action="live-flip-camera"
+              ${live.cameraBusy ? 'disabled' : ''}
+              aria-label="Switch front or back camera"
+              title="Switch front / back camera"
             >
-              ${icon('eye', 20)}
-              <span>Preview</span>
+              ${live.cameraBusy ? icon('loader', 19, 'spin') : icon('switchCamera', 19)}
+              <span>${isFront ? 'Back' : 'Front'}</span>
             </button>`
           }
         </div>

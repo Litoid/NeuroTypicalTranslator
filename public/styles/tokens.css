@@ -161,6 +161,34 @@ button {
   outline-offset: 2px;
 }
 
+@keyframes spinIcon {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes processingPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(15, 92, 110, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(15, 92, 110, 0.08);
+  }
+}
+
+.spin {
+  animation: spinIcon 0.85s linear infinite;
+}
+
+.btn-processing {
+  position: relative;
+  animation: processingPulse 1.3s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

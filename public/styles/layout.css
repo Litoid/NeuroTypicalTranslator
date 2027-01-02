@@ -210,6 +210,18 @@
     min-width: 38px;
     padding: 0 7px;
   }
+
+  .context-row {
+    justify-content: safe center;
+    gap: 4px;
+  }
+
+  .preset-pill {
+    min-height: 34px;
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    gap: 3px;
+  }
 }
 
 @media (min-width: 860px) {
